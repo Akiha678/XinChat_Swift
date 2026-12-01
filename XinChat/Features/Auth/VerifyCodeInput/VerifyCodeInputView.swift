@@ -1,22 +1,22 @@
 import SwiftUI
 
 /// 输入邮箱验证码页面（支持自动注册与登录回调）。
-struct VerifyCodeInputView<Presenter: VerifyCodeInputPresenterProtocol>: View {
-    @State private var presenter: Presenter
+struct VerifyCodeInputView: View {
+    @State private var viewModel: VerifyCodeInputViewModel
     @State private var errorFeedbackTrigger = 0
     @FocusState private var isCodeFocused: Bool
 
-    init(presenter: @autoclosure @escaping () -> Presenter) {
-        _presenter = State(initialValue: presenter())
+    init(viewModel: @autoclosure @escaping () -> VerifyCodeInputViewModel) {
+        _viewModel = State(initialValue: viewModel())
     }
 
     var body: some View {
-        @Bindable var presenter = presenter
+        @Bindable var viewModel = viewModel
 
         VStack(alignment: .leading, spacing: 0) {
             AuthBackButton {
                 isCodeFocused = false
-                presenter.didTapBack()
+                viewModel.didTapBack()
             }
 
             Text("输入验证码")
@@ -25,7 +25,7 @@ struct VerifyCodeInputView<Presenter: VerifyCodeInputPresenterProtocol>: View {
                 .padding(.top, 24)
                 .padding(.horizontal, 28)
 
-            Text("验证码已发送至 \(presenter.email)")
+            Text("验证码已发送至 \(viewModel.email)")
                 .font(.system(size: 14))
                 .foregroundStyle(AppTheme.secondaryText)
                 .padding(.top, 8)
@@ -35,8 +35,8 @@ struct VerifyCodeInputView<Presenter: VerifyCodeInputPresenterProtocol>: View {
                 TextField(
                     "",
                     text: Binding(
-                        get: { presenter.code },
-                        set: { presenter.didUpdateCode($0) }
+                        get: { viewModel.code },
+                        set: { viewModel.didUpdateCode($0) }
                     )
                 )
                 .keyboardType(.numberPad)
@@ -46,17 +46,17 @@ struct VerifyCodeInputView<Presenter: VerifyCodeInputPresenterProtocol>: View {
                 .opacity(0.01)
 
                 HStack(spacing: 10) {
-                    ForEach(0..<presenter.codeLength, id: \.self) { index in
+                    ForEach(0..<viewModel.codeLength, id: \.self) { index in
                         codeBox(at: index)
                     }
                 }
-                .opacity(presenter.isSubmitting ? 0.5 : 1)
+                .opacity(viewModel.isSubmitting ? 0.5 : 1)
                 .contentShape(Rectangle())
                 .onTapGesture {
                     isCodeFocused = true
                 }
 
-                if presenter.isSubmitting {
+                if viewModel.isSubmitting {
                     ProgressView()
                 }
             }
@@ -64,13 +64,13 @@ struct VerifyCodeInputView<Presenter: VerifyCodeInputPresenterProtocol>: View {
             .padding(.horizontal, 28)
 
             Button {
-                presenter.didTapResend()
+                viewModel.didTapResend()
             } label: {
-                Text(presenter.canResend ? "重新获取验证码" : "\(presenter.remainingSeconds)s 后重新获取")
+                Text(viewModel.canResend ? "重新获取验证码" : "\(viewModel.remainingSeconds)s 后重新获取")
                     .font(.system(size: 14))
-                    .foregroundStyle(presenter.canResend ? AppTheme.authLinkBlue : AppTheme.secondaryText)
+                    .foregroundStyle(viewModel.canResend ? AppTheme.authLinkBlue : AppTheme.secondaryText)
             }
-            .disabled(!presenter.canResend)
+            .disabled(!viewModel.canResend)
             .padding(.top, 24)
             .padding(.horizontal, 28)
 
@@ -83,33 +83,33 @@ struct VerifyCodeInputView<Presenter: VerifyCodeInputPresenterProtocol>: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
-            presenter.onAppear()
+            viewModel.onAppear()
             isCodeFocused = true
         }
         .onDisappear {
-            presenter.onDisappear()
+            viewModel.onDisappear()
         }
-        .onChange(of: presenter.errorMessage) { _, newValue in
+        .onChange(of: viewModel.errorMessage) { _, newValue in
             if newValue != nil {
                 errorFeedbackTrigger += 1
             }
         }
         .sensoryFeedback(.error, trigger: errorFeedbackTrigger)
-        .toast(message: $presenter.toastMessage)
-        .alert("登录失败", isPresented: $presenter.errorMessage.isPresent) {
+        .toast(message: $viewModel.toastMessage)
+        .alert("登录失败", isPresented: $viewModel.errorMessage.isPresent) {
             Button("知道了", role: .cancel) {
-                if presenter.shouldRefocusCode {
+                if viewModel.shouldRefocusCode {
                     isCodeFocused = true
-                    presenter.shouldRefocusCode = false
+                    viewModel.shouldRefocusCode = false
                 }
             }
         } message: {
-            Text(presenter.errorMessage ?? "")
+            Text(viewModel.errorMessage ?? "")
         }
     }
 
     private func codeBox(at index: Int) -> some View {
-        let digits = Array(presenter.code)
+        let digits = Array(viewModel.code)
         let character = index < digits.count ? String(digits[index]) : ""
         let isCurrent = index == digits.count && isCodeFocused
 

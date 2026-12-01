@@ -1,41 +1,41 @@
 import SwiftUI
 
 /// 好友申请收件箱，只有当前登录用户可以处理发给自己的申请。
-struct FriendRequestsView<Presenter: FriendRequestsPresenterProtocol>: View {
-    @State private var presenter: Presenter
+struct FriendRequestsView: View {
+    @State private var viewModel: FriendRequestsViewModel
 
-    init(presenter: @autoclosure @escaping () -> Presenter) {
-        _presenter = State(initialValue: presenter())
+    init(viewModel: @autoclosure @escaping () -> FriendRequestsViewModel) {
+        _viewModel = State(initialValue: viewModel())
     }
 
     var body: some View {
-        @Bindable var presenter = presenter
+        @Bindable var viewModel = viewModel
 
         VStack(spacing: 0) {
             AppBarView(title: "新的朋友") {
-                presenter.didTapBack()
+                viewModel.didTapBack()
             }
 
             ZStack {
                 AppTheme.surface.ignoresSafeArea(edges: .bottom)
 
-                List(presenter.items) { item in
+                List(viewModel.items) { item in
                     FriendRequestRowView(
                         item: item,
-                        onAccept: { presenter.didTapAccept(requestID: item.id) },
-                        onReject: { presenter.didTapReject(requestID: item.id) }
+                        onAccept: { viewModel.didTapAccept(requestID: item.id) },
+                        onReject: { viewModel.didTapReject(requestID: item.id) }
                     )
                     .listRowInsets(EdgeInsets())
                 }
                 .listStyle(.plain)
                 .refreshable {
-                    await presenter.refresh()
+                    await viewModel.refresh()
                 }
 
-                if presenter.loadState == .loading && presenter.items.isEmpty {
+                if viewModel.loadState == .loading && viewModel.items.isEmpty {
                     ProgressView()
                         .controlSize(.large)
-                } else if presenter.isEmpty {
+                } else if viewModel.isEmpty {
                     StateFeedbackView(message: "暂无新的好友申请")
                 }
             }
@@ -44,12 +44,12 @@ struct FriendRequestsView<Presenter: FriendRequestsPresenterProtocol>: View {
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .onAppear {
-            presenter.onAppear()
+            viewModel.onAppear()
         }
-        .alert("操作失败", isPresented: $presenter.errorMessage.isPresent) {
+        .alert("操作失败", isPresented: $viewModel.errorMessage.isPresent) {
             Button("知道了", role: .cancel) {}
         } message: {
-            Text(presenter.errorMessage ?? "")
+            Text(viewModel.errorMessage ?? "")
         }
     }
 }

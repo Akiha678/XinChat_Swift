@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// 应用主导航容器，为消息、联系人和个人中心分别维护独立导航栈。
-struct MainTabView<Presenter: MainTabPresenterProtocol>: View {
-    @State private var presenter: Presenter
-    @State private var navigator = MainTabNavigator()
+struct MainTabView: View {
+    @State private var viewModel: MainTabViewModel
+    @State private var router = MainTabRouter()
 
     private let currentUser: AuthenticatedUser
     private let chatRepository: ChatRepositoryProtocol
@@ -11,13 +11,17 @@ struct MainTabView<Presenter: MainTabPresenterProtocol>: View {
     private let onLogout: () -> Void
 
     init(
-        presenter: @autoclosure @escaping () -> Presenter,
         currentUser: AuthenticatedUser,
         chatRepository: ChatRepositoryProtocol,
         realtimeClient: ChatRealtimeClientProtocol,
         onLogout: @escaping () -> Void
     ) {
-        _presenter = State(initialValue: presenter())
+        _viewModel = State(
+            initialValue: MainTabViewModel(
+                repository: chatRepository,
+                realtimeClient: realtimeClient
+            )
+        )
         self.currentUser = currentUser
         self.chatRepository = chatRepository
         self.realtimeClient = realtimeClient
@@ -25,62 +29,74 @@ struct MainTabView<Presenter: MainTabPresenterProtocol>: View {
     }
 
     var body: some View {
-        TabView(selection: $navigator.selectedTab) {
-            NavigationStack(path: $navigator.messagesPath) {
-                ConversationListBuilder.build(
-                    repository: chatRepository,
-                    realtimeClient: realtimeClient,
-                    navigator: navigator
-                ) { count in
-                    presenter.updateUnreadCount(count)
-                }
+        TabView(selection: $router.selectedTab) {
+            NavigationStack(path: $router.messagesPath) {
+                ConversationListView(
+                    viewModel: ConversationListViewModel(
+                        repository: chatRepository,
+                        realtimeClient: realtimeClient,
+                        router: router
+                    ) { count in
+                        viewModel.updateUnreadCount(count)
+                    }
+                )
                 .navigationDestination(for: MessagesRoute.self) { route in
                     switch route {
                     case let .chatDetail(conversation):
-                        ChatDetailBuilder.build(
-                            conversation: conversation,
-                            currentUserID: currentUser.id,
-                            repository: chatRepository,
-                            realtimeClient: realtimeClient
-                        ) {
-                            navigator.popMessages()
-                        }
+                        ChatDetailView(
+                            viewModel: ChatDetailViewModel(
+                                conversation: conversation,
+                                currentUserID: currentUser.id,
+                                repository: chatRepository,
+                                realtimeClient: realtimeClient
+                            ) {
+                                router.popMessages()
+                            }
+                        )
                     }
                 }
             }
             .tabItem {
                 Label("消息", systemImage: "message.fill")
             }
-            .badge(presenter.unreadBadgeText)
+            .badge(viewModel.unreadBadgeText)
             .tag(MainTabItem.messages)
 
-            NavigationStack(path: $navigator.contactsPath) {
-                ContactsListBuilder.build(
-                    repository: chatRepository,
-                    realtimeClient: realtimeClient,
-                    navigator: navigator
+            NavigationStack(path: $router.contactsPath) {
+                ContactsListView(
+                    viewModel: ContactsListViewModel(
+                        repository: chatRepository,
+                        realtimeClient: realtimeClient,
+                        router: router
+                    )
                 )
                 .navigationDestination(for: ContactsRoute.self) { route in
                     switch route {
                     case .addFriend:
-                        AddFriendBuilder.build(
-                            repository: chatRepository,
-                            navigator: navigator
+                        AddFriendView(
+                            viewModel: AddFriendViewModel(
+                                repository: chatRepository,
+                                router: router
+                            )
                         )
                     case .friendRequests:
-                        FriendRequestsBuilder.build(
-                            repository: chatRepository,
-                            navigator: navigator
+                        FriendRequestsView(
+                            viewModel: FriendRequestsViewModel(
+                                repository: chatRepository,
+                                router: router
+                            )
                         )
                     case let .chatDetail(conversation):
-                        ChatDetailBuilder.build(
-                            conversation: conversation,
-                            currentUserID: currentUser.id,
-                            repository: chatRepository,
-                            realtimeClient: realtimeClient
-                        ) {
-                            navigator.popContacts()
-                        }
+                        ChatDetailView(
+                            viewModel: ChatDetailViewModel(
+                                conversation: conversation,
+                                currentUserID: currentUser.id,
+                                repository: chatRepository,
+                                realtimeClient: realtimeClient
+                            ) {
+                                router.popContacts()
+                            }
+                        )
                     }
                 }
             }
@@ -90,10 +106,12 @@ struct MainTabView<Presenter: MainTabPresenterProtocol>: View {
             .tag(MainTabItem.contacts)
 
             NavigationStack {
-                ProfileBuilder.build(
-                    user: currentUser,
-                    navigator: navigator,
-                    onLogout: onLogout
+                ProfileView(
+                    viewModel: ProfileViewModel(
+                        user: currentUser,
+                        router: router,
+                        onLogout: onLogout
+                    )
                 )
             }
             .tabItem {
@@ -102,16 +120,16 @@ struct MainTabView<Presenter: MainTabPresenterProtocol>: View {
             .tag(MainTabItem.profile)
         }
         .tint(AppTheme.tint)
-        .sheet(item: $navigator.profileSheet) { sheet in
+        .sheet(item: $router.profileSheet) { sheet in
             switch sheet {
             case .settings:
                 ProfileSettingsSheetView {
-                    navigator.dismissProfileSheet()
+                    router.dismissProfileSheet()
                 }
             }
         }
         .onAppear {
-            presenter.onAppear()
+            viewModel.onAppear()
         }
     }
 }

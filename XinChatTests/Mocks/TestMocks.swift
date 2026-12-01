@@ -169,6 +169,38 @@ final class MockRealtimeClient: ChatRealtimeClientProtocol {
     }
 }
 
+final class SpyAuthRouter: AuthRouting {
+    private(set) var pushedRoutes: [AuthRoute] = []
+    private(set) var popCount = 0
+    private(set) var presentedPolicy: PolicyType?
+    private(set) var dismissCount = 0
+
+    func push(_ route: AuthRoute) { pushedRoutes.append(route) }
+    func pop() { popCount += 1 }
+    func presentPolicy(_ type: PolicyType) { presentedPolicy = type }
+    func dismissSheet() { dismissCount += 1 }
+}
+
+final class SpyMainTabRouter: MainTabRouting {
+    private(set) var openedMessagesConversation: Conversation?
+    private(set) var openedContactsConversation: Conversation?
+    private(set) var openedAddFriend = false
+    private(set) var openedFriendRequests = false
+    private(set) var popMessagesCount = 0
+    private(set) var popContactsCount = 0
+    private(set) var presentedSettings = false
+    private(set) var dismissedProfileSheet = false
+
+    func openChatFromMessages(_ conversation: Conversation) { openedMessagesConversation = conversation }
+    func popMessages() { popMessagesCount += 1 }
+    func openAddFriend() { openedAddFriend = true }
+    func openFriendRequests() { openedFriendRequests = true }
+    func openChatFromContacts(_ conversation: Conversation) { openedContactsConversation = conversation }
+    func popContacts() { popContactsCount += 1 }
+    func presentSettings() { presentedSettings = true }
+    func dismissProfileSheet() { dismissedProfileSheet = true }
+}
+
 enum TestFixtures {
     static let user = AuthenticatedUser(
         id: 101,

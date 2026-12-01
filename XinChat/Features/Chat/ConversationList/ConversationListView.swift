@@ -1,19 +1,19 @@
 import SwiftUI
 
 /// 消息首页，展示所有会话并负责进入聊天详情。
-struct ConversationListView<Presenter: ConversationListPresenterProtocol>: View {
-    @State private var presenter: Presenter
+struct ConversationListView: View {
+    @State private var viewModel: ConversationListViewModel
 
-    init(presenter: @autoclosure @escaping () -> Presenter) {
-        _presenter = State(initialValue: presenter())
+    init(viewModel: @autoclosure @escaping () -> ConversationListViewModel) {
+        _viewModel = State(initialValue: viewModel())
     }
 
     var body: some View {
-        @Bindable var presenter = presenter
+        @Bindable var viewModel = viewModel
 
-        List(presenter.items) { item in
+        List(viewModel.items) { item in
             Button {
-                presenter.didSelectConversation(id: item.id)
+                viewModel.didSelectConversation(id: item.id)
             } label: {
                 ConversationRowView(item: item)
             }
@@ -24,13 +24,13 @@ struct ConversationListView<Presenter: ConversationListPresenterProtocol>: View 
         .listStyle(.plain)
         .background(AppTheme.surface)
         .refreshable {
-            await presenter.refresh()
+            await viewModel.refresh()
         }
         .navigationTitle("消息")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    presenter.didTapCompose()
+                    viewModel.didTapCompose()
                 } label: {
                     Image(systemName: "square.and.pencil")
                 }
@@ -38,20 +38,20 @@ struct ConversationListView<Presenter: ConversationListPresenterProtocol>: View 
             }
         }
         .onAppear {
-            presenter.onAppear()
+            viewModel.onAppear()
         }
-        .alert("发起聊天", isPresented: $presenter.isComposeAlertPresented) {
+        .alert("发起聊天", isPresented: $viewModel.isComposeAlertPresented) {
             Button("知道了", role: .cancel) {}
         } message: {
             Text("可从联系人页面选择好友开始聊天")
         }
-        .alert("加载失败", isPresented: $presenter.errorMessage.isPresent) {
+        .alert("加载失败", isPresented: $viewModel.errorMessage.isPresent) {
             Button("重试") {
-                presenter.didTapRetry()
+                viewModel.didTapRetry()
             }
             Button("取消", role: .cancel) {}
         } message: {
-            Text(presenter.errorMessage ?? "")
+            Text(viewModel.errorMessage ?? "")
         }
     }
 }

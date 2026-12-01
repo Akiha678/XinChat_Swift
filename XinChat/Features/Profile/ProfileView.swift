@@ -1,30 +1,30 @@
 import SwiftUI
 
 /// 个人中心基础页面，展示用户资料和常用功能入口。
-struct ProfileView<Presenter: ProfilePresenterProtocol>: View {
-    @State private var presenter: Presenter
+struct ProfileView: View {
+    @State private var viewModel: ProfileViewModel
 
-    init(presenter: @autoclosure @escaping () -> Presenter) {
-        _presenter = State(initialValue: presenter())
+    init(viewModel: @autoclosure @escaping () -> ProfileViewModel) {
+        _viewModel = State(initialValue: viewModel())
     }
 
     var body: some View {
-        @Bindable var presenter = presenter
+        @Bindable var viewModel = viewModel
 
         ScrollView {
             VStack(spacing: 22) {
                 profileCard
 
                 VStack(spacing: 0) {
-                    ForEach(Array(presenter.menuItems.enumerated()), id: \.element.id) { index, item in
+                    ForEach(Array(viewModel.menuItems.enumerated()), id: \.element.id) { index, item in
                         Button {
-                            presenter.didTapMenuItem(item)
+                            viewModel.didTapMenuItem(item)
                         } label: {
                             menuRow(item: item)
                         }
                         .buttonStyle(.plain)
 
-                        if index < presenter.menuItems.count - 1 {
+                        if index < viewModel.menuItems.count - 1 {
                             Divider()
                                 .padding(.leading, 53)
                         }
@@ -34,7 +34,7 @@ struct ProfileView<Presenter: ProfilePresenterProtocol>: View {
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
                 Button {
-                    presenter.didTapLogout()
+                    viewModel.didTapLogout()
                 } label: {
                     Text("退出登录")
                         .font(.system(size: 16, weight: .medium))
@@ -52,11 +52,11 @@ struct ProfileView<Presenter: ProfilePresenterProtocol>: View {
         }
         .background(AppTheme.background.ignoresSafeArea())
         .navigationTitle("我的")
-        .toast(message: $presenter.toastMessage)
-        .alert("退出登录", isPresented: $presenter.isLogoutConfirmationPresented) {
+        .toast(message: $viewModel.toastMessage)
+        .alert("退出登录", isPresented: $viewModel.isLogoutConfirmationPresented) {
             Button("取消", role: .cancel) {}
             Button("退出", role: .destructive) {
-                presenter.didConfirmLogout()
+                viewModel.didConfirmLogout()
             }
         } message: {
             Text("确定要退出当前账号吗？")
@@ -66,18 +66,18 @@ struct ProfileView<Presenter: ProfilePresenterProtocol>: View {
     private var profileCard: some View {
         HStack(spacing: 16) {
             AvatarView(
-                name: presenter.userSummary.displayName,
-                seed: presenter.userSummary.avatarColor,
+                name: viewModel.userSummary.displayName,
+                seed: viewModel.userSummary.avatarColor,
                 size: 72
             )
 
             VStack(alignment: .leading, spacing: 8) {
-                Text(presenter.userSummary.displayName)
+                Text(viewModel.userSummary.displayName)
                     .font(.system(size: 21, weight: .bold))
                     .foregroundStyle(AppTheme.primaryText)
                     .lineLimit(1)
 
-                Text(presenter.userSummary.accountText)
+                Text(viewModel.userSummary.accountText)
                     .font(.system(size: 14))
                     .foregroundStyle(AppTheme.secondaryText)
                     .lineLimit(1)
@@ -141,7 +141,7 @@ struct ProfileSettingsSheetView: View {
 
                 Section("关于") {
                     LabeledContent("应用名称", value: "XinChat")
-                    LabeledContent("架构模式", value: "VIPER + SwiftUI")
+                    LabeledContent("架构模式", value: "MVVM + SwiftUI")
                 }
             }
             .navigationTitle("设置")

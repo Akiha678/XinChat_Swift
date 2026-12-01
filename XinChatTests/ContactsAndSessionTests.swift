@@ -2,24 +2,9 @@ import Foundation
 import Testing
 @testable import XinChat
 
-private final class SpyContactsRouter: ContactsListRouterProtocol {
-    private(set) var openedAddFriend = false
-    private(set) var openedFriendRequests = false
-    private(set) var openedConversation: Conversation?
-
-    func openAddFriend() { openedAddFriend = true }
-    func openFriendRequests() { openedFriendRequests = true }
-    func openChatDetail(conversation: Conversation) { openedConversation = conversation }
-}
-
-private final class SpyAddFriendRouter: AddFriendRouterProtocol {
-    private(set) var didPop = false
-    func pop() { didPop = true }
-}
-
-@Suite("Contacts & Session VIPER")
+@Suite("Contacts & Session ViewModels")
 struct ContactsAndSessionTests {
-    @Test("ContactsList loads contacts and pending request count in parallel")
+    @Test("ContactsListViewModel loads contacts and pending request count in parallel")
     func contactsLoad() async {
         let repo = MockChatRepository()
         let realtime = MockRealtimeClient()
@@ -35,14 +20,16 @@ struct ContactsAndSessionTests {
             )
         ])
 
-        let interactor = ContactsListInteractor(repository: repo, realtimeClient: realtime)
-        let router = SpyContactsRouter()
-        let presenter = ContactsListPresenter(interactor: interactor, router: router)
-        interactor.output = presenter
+        let router = SpyMainTabRouter()
+        let viewModel = ContactsListViewModel(
+            repository: repo,
+            realtimeClient: realtime,
+            router: router
+        )
 
-        await presenter.refresh()
+        await viewModel.refresh()
 
-        guard case let .loaded(contacts, pendingCount) = presenter.state else {
+        guard case let .loaded(contacts, pendingCount) = viewModel.state else {
             Issue.record("Expected loaded state")
             return
         }
@@ -50,28 +37,55 @@ struct ContactsAndSessionTests {
         #expect(pendingCount == 1)
     }
 
-    @Test("AddFriend prevents duplicate request submission")
+    @Test("AddFriendViewModel prevents duplicate request submission")
     func addFriendDuplicatePrevention() async {
         let repo = MockChatRepository()
         repo.candidatesResult = .success([TestFixtures.contact])
-        let interactor = AddFriendInteractor(repository: repo)
-        let router = SpyAddFriendRouter()
-        let presenter = AddFriendPresenter(interactor: interactor, router: router)
+        let router = SpyMainTabRouter()
+        let viewModel = AddFriendViewModel(repository: repo, router: router)
 
-        presenter.query = "bob"
-        presenter.didSubmitSearch()
+        viewModel.query = "bob"
+        viewModel.didSubmitSearch()
         try? await Task.sleep(for: .milliseconds(50))
 
-        #expect(presenter.items.count == 1)
-        presenter.didTapSendRequest(contactID: TestFixtures.contact.id)
-        presenter.didTapSendRequest(contactID: TestFixtures.contact.id)
+        #expect(viewModel.items.count == 1)
+        viewModel.didTapSendRequest(contactID: TestFixtures.contact.id)
+        viewModel.didTapSendRequest(contactID: TestFixtures.contact.id)
         try? await Task.sleep(for: .milliseconds(50))
 
         #expect(repo.sendFriendRequestCallCount == 1)
-        #expect(presenter.items.first?.requestState == .sent)
+        #expect(viewModel.items.first?.requestState == .sent)
     }
 
-    @Test("SessionManager and AppRootPresenter manage authentication lifecycle")
+    @Test("FriendRequestsViewModel removes accepted friend request")
+    func acceptRequestRemovesItem() async {
+        let repo = MockChatRepository()
+        let addressee = Contact(id: 101, name: "Alice", username: "alice", email: "alice@example.com", avatarColor: 1)
+        let request = FriendRequest(
+            id: 42,
+            requester: TestFixtures.contact,
+            addressee: addressee,
+            status: "pending",
+            message: "Hi",
+            createdAt: ""
+        )
+        repo.incomingRequestsResult = .success([request])
+        repo.acceptRequestResult = .success(request)
+
+        let router = SpyMainTabRouter()
+        let viewModel = FriendRequestsViewModel(repository: repo, router: router)
+
+        await viewModel.refresh()
+        #expect(viewModel.items.count == 1)
+
+        viewModel.didTapAccept(requestID: 42)
+        try? await Task.sleep(for: .milliseconds(50))
+
+        #expect(viewModel.items.isEmpty)
+        #expect(viewModel.isEmpty)
+    }
+
+    @Test("SessionManager and AppRootViewModel manage authentication lifecycle")
     func sessionAndAppRootLifecycle() {
         let suiteName = "XinChatTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
@@ -80,18 +94,17 @@ struct ContactsAndSessionTests {
         let keychain = MockKeychainStore()
         let sessionManager = SessionManager(keychainStore: keychain, userDefaults: defaults)
         let realtime = MockRealtimeClient()
-        let interactor = AppRootInteractor(sessionManager: sessionManager, realtimeClient: realtime)
-        let presenter = AppRootPresenter(interactor: interactor)
+        let viewModel = AppRootViewModel(sessionManager: sessionManager, realtimeClient: realtime)
 
-        #expect(presenter.screen == .auth)
+        #expect(viewModel.screen == .auth)
 
-        presenter.handleAuthenticated(TestFixtures.session)
-        #expect(presenter.screen == .main(TestFixtures.user))
+        viewModel.handleAuthenticated(TestFixtures.session)
+        #expect(viewModel.screen == .main(TestFixtures.user))
         #expect(realtime.connectedToken == TestFixtures.session.accessToken)
         #expect(keychain.storedToken == TestFixtures.session.accessToken)
 
-        presenter.handleSignOut()
-        #expect(presenter.screen == .auth)
+        viewModel.handleSignOut()
+        #expect(viewModel.screen == .auth)
         #expect(realtime.disconnectCallCount == 1)
         #expect(keychain.storedToken == nil)
     }

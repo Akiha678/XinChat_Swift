@@ -1,19 +1,19 @@
 import SwiftUI
 
 /// 添加好友页面，提供候选用户搜索、好友申请和请求状态反馈。
-struct AddFriendView<Presenter: AddFriendPresenterProtocol>: View {
-    @State private var presenter: Presenter
+struct AddFriendView: View {
+    @State private var viewModel: AddFriendViewModel
 
-    init(presenter: @autoclosure @escaping () -> Presenter) {
-        _presenter = State(initialValue: presenter())
+    init(viewModel: @autoclosure @escaping () -> AddFriendViewModel) {
+        _viewModel = State(initialValue: viewModel())
     }
 
     var body: some View {
-        @Bindable var presenter = presenter
+        @Bindable var viewModel = viewModel
 
         VStack(spacing: 0) {
             AppBarView(title: "添加好友") {
-                presenter.didTapBack()
+                viewModel.didTapBack()
             }
 
             HStack(spacing: 8) {
@@ -23,20 +23,20 @@ struct AddFriendView<Presenter: AddFriendPresenterProtocol>: View {
                 TextField(
                     "输入用户名搜索",
                     text: Binding(
-                        get: { presenter.query },
-                        set: { presenter.didUpdateQuery($0) }
+                        get: { viewModel.query },
+                        set: { viewModel.didUpdateQuery($0) }
                     )
                 )
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled(true)
                 .submitLabel(.search)
                 .onSubmit {
-                    presenter.didSubmitSearch()
+                    viewModel.didSubmitSearch()
                 }
 
-                if !presenter.query.isEmpty {
+                if !viewModel.query.isEmpty {
                     Button {
-                        presenter.didUpdateQuery("")
+                        viewModel.didUpdateQuery("")
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(AppTheme.tertiaryText)
@@ -55,19 +55,19 @@ struct AddFriendView<Presenter: AddFriendPresenterProtocol>: View {
             ZStack {
                 AppTheme.surface.ignoresSafeArea(edges: .bottom)
 
-                List(presenter.items) { item in
+                List(viewModel.items) { item in
                     AddFriendRowView(item: item) {
-                        presenter.didTapSendRequest(contactID: item.id)
+                        viewModel.didTapSendRequest(contactID: item.id)
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowSeparator(.hidden)
                 }
                 .listStyle(.plain)
 
-                if presenter.loadState == .loading {
+                if viewModel.loadState == .loading {
                     ProgressView()
                         .controlSize(.large)
-                } else if let emptyMessage = presenter.emptyMessage {
+                } else if let emptyMessage = viewModel.emptyMessage {
                     StateFeedbackView(message: emptyMessage)
                 }
             }
@@ -76,17 +76,17 @@ struct AddFriendView<Presenter: AddFriendPresenterProtocol>: View {
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .onDisappear {
-            presenter.onDisappear()
+            viewModel.onDisappear()
         }
-        .alert("发送失败", isPresented: $presenter.errorMessage.isPresent) {
+        .alert("发送失败", isPresented: $viewModel.errorMessage.isPresent) {
             Button("知道了", role: .cancel) {}
         } message: {
-            Text(presenter.errorMessage ?? "")
+            Text(viewModel.errorMessage ?? "")
         }
-        .alert("申请已发送", isPresented: $presenter.noticeMessage.isPresent) {
+        .alert("申请已发送", isPresented: $viewModel.noticeMessage.isPresent) {
             Button("知道了", role: .cancel) {}
         } message: {
-            Text(presenter.noticeMessage ?? "")
+            Text(viewModel.noticeMessage ?? "")
         }
     }
 }

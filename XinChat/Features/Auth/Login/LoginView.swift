@@ -1,21 +1,21 @@
 import SwiftUI
 
 /// 登录主页面，支持验证码登录与密码登录切换，未注册邮箱自动注册。
-struct LoginView<Presenter: LoginPresenterProtocol>: View {
-    @State private var presenter: Presenter
+struct LoginView: View {
+    @State private var viewModel: LoginViewModel
     @FocusState private var isEmailFocused: Bool
 
-    init(presenter: @autoclosure @escaping () -> Presenter) {
-        _presenter = State(initialValue: presenter())
+    init(viewModel: @autoclosure @escaping () -> LoginViewModel) {
+        _viewModel = State(initialValue: viewModel())
     }
 
     var body: some View {
-        @Bindable var presenter = presenter
+        @Bindable var viewModel = viewModel
 
         VStack(alignment: .leading, spacing: 0) {
             Button {
                 isEmailFocused = false
-                presenter.didTapClose()
+                viewModel.didTapClose()
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 20, weight: .regular))
@@ -26,49 +26,49 @@ struct LoginView<Presenter: LoginPresenterProtocol>: View {
             .padding(.leading, 18)
             .accessibilityLabel("关闭")
 
-            Text(presenter.mode.title)
+            Text(viewModel.mode.title)
                 .font(.system(size: 28, weight: .bold))
                 .foregroundStyle(AppTheme.primaryText)
                 .contentTransition(.opacity)
-                .animation(.easeInOut(duration: 0.2), value: presenter.mode)
+                .animation(.easeInOut(duration: 0.2), value: viewModel.mode)
                 .padding(.top, 28)
                 .padding(.horizontal, 28)
 
             UnderlineTextFieldView(
                 placeholder: "输入邮箱",
-                text: $presenter.email,
+                text: $viewModel.email,
                 inputKind: .email,
                 submitLabel: .next,
                 isFocused: $isEmailFocused
             ) {
                 isEmailFocused = false
-                presenter.didTapPrimaryAction()
+                viewModel.didTapPrimaryAction()
             }
             .padding(.top, 36)
             .padding(.horizontal, 28)
 
             AuthPrimaryButton(
-                title: presenter.mode.primaryButtonTitle,
-                isEnabled: presenter.isPrimaryActionEnabled,
-                isLoading: presenter.isLoading
+                title: viewModel.mode.primaryButtonTitle,
+                isEnabled: viewModel.isPrimaryActionEnabled,
+                isLoading: viewModel.isLoading
             ) {
                 isEmailFocused = false
-                presenter.didTapPrimaryAction()
+                viewModel.didTapPrimaryAction()
             }
             .padding(.top, 32)
             .padding(.horizontal, 28)
 
             HStack {
-                Button(presenter.mode.switchModeTitle) {
-                    presenter.didTapToggleMode()
+                Button(viewModel.mode.switchModeTitle) {
+                    viewModel.didTapToggleMode()
                 }
-                .sensoryFeedback(.impact(weight: .light), trigger: presenter.mode)
+                .sensoryFeedback(.impact(weight: .light), trigger: viewModel.mode)
 
                 Spacer()
 
                 Button("账号找回") {
                     isEmailFocused = false
-                    presenter.didTapFindAccount()
+                    viewModel.didTapFindAccount()
                 }
             }
             .font(.system(size: 14))
@@ -80,16 +80,16 @@ struct LoginView<Presenter: LoginPresenterProtocol>: View {
 
             VStack(spacing: 20) {
                 AgreementCheckboxView(
-                    isChecked: $presenter.isAgreementChecked,
-                    shakeTrigger: presenter.agreementShakeTrigger,
-                    onUserAgreementTapped: presenter.didTapUserAgreement,
-                    onPrivacyPolicyTapped: presenter.didTapPrivacyPolicy
+                    isChecked: $viewModel.isAgreementChecked,
+                    shakeTrigger: viewModel.agreementShakeTrigger,
+                    onUserAgreementTapped: viewModel.didTapUserAgreement,
+                    onPrivacyPolicyTapped: viewModel.didTapPrivacyPolicy
                 )
                 .padding(.horizontal, 20)
 
                 ThirdPartyLoginView(
-                    onAppleLoginTapped: presenter.didTapAppleLogin,
-                    onWechatLoginTapped: presenter.didTapWechatLogin
+                    onAppleLoginTapped: viewModel.didTapAppleLogin,
+                    onWechatLoginTapped: viewModel.didTapWechatLogin
                 )
                 .padding(.horizontal, 28)
 
@@ -105,11 +105,11 @@ struct LoginView<Presenter: LoginPresenterProtocol>: View {
             isEmailFocused = false
         }
         .toolbar(.hidden, for: .navigationBar)
-        .toast(message: $presenter.toastMessage)
-        .alert("提示", isPresented: $presenter.alertMessage.isPresent) {
+        .toast(message: $viewModel.toastMessage)
+        .alert("提示", isPresented: $viewModel.alertMessage.isPresent) {
             Button("知道了", role: .cancel) {}
         } message: {
-            Text(presenter.alertMessage ?? "")
+            Text(viewModel.alertMessage ?? "")
         }
     }
 }

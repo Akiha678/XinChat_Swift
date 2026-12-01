@@ -1,24 +1,21 @@
 import SwiftUI
 
 /// 用户协议与隐私政策查看页面。
-struct PolicyView<Presenter: PolicyPresenterProtocol>: View {
-    @State private var presenter: Presenter
-
-    init(presenter: @autoclosure @escaping () -> Presenter) {
-        _presenter = State(initialValue: presenter())
-    }
+struct PolicyView: View {
+    @Environment(\.dismiss) private var dismiss
+    let policyType: PolicyType
 
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Text(presenter.title)
+                Text(policyType.title)
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(AppTheme.primaryText)
 
                 HStack {
                     Spacer()
                     Button("完成") {
-                        presenter.didTapClose()
+                        dismiss()
                     }
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(AppTheme.tint)
@@ -30,7 +27,7 @@ struct PolicyView<Presenter: PolicyPresenterProtocol>: View {
             Divider()
 
             ScrollView {
-                Text(presenter.content)
+                Text(policyType.content)
                     .font(.system(size: 15))
                     .foregroundStyle(AppTheme.primaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)

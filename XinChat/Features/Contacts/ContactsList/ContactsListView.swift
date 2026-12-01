@@ -1,20 +1,20 @@
 import SwiftUI
 
 /// 联系人页面，支持远端加载、下拉刷新、失败重试以及发起聊天。
-struct ContactsListView<Presenter: ContactsListPresenterProtocol>: View {
-    @State private var presenter: Presenter
+struct ContactsListView: View {
+    @State private var viewModel: ContactsListViewModel
 
-    init(presenter: @autoclosure @escaping () -> Presenter) {
-        _presenter = State(initialValue: presenter())
+    init(viewModel: @autoclosure @escaping () -> ContactsListViewModel) {
+        _viewModel = State(initialValue: viewModel())
     }
 
     var body: some View {
-        @Bindable var presenter = presenter
+        @Bindable var viewModel = viewModel
 
         ZStack {
             AppTheme.background.ignoresSafeArea()
 
-            switch presenter.state {
+            switch viewModel.state {
             case .idle, .loading:
                 ProgressView()
                     .controlSize(.large)
@@ -23,13 +23,13 @@ struct ContactsListView<Presenter: ContactsListPresenterProtocol>: View {
                     message: "\(message)\n点击重试",
                     actionTitle: "重试"
                 ) {
-                    Task { await presenter.refresh() }
+                    Task { await viewModel.refresh() }
                 }
             case let .loaded(contacts, pendingRequestCount):
                 List {
                     Section {
                         Button {
-                            presenter.didTapFriendRequests()
+                            viewModel.didTapFriendRequests()
                         } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: "person.crop.circle.badge.plus")
@@ -61,7 +61,7 @@ struct ContactsListView<Presenter: ContactsListPresenterProtocol>: View {
                     Section {
                         ForEach(contacts) { contact in
                             Button {
-                                presenter.didSelectContact(id: contact.id)
+                                viewModel.didSelectContact(id: contact.id)
                             } label: {
                                 ContactRowView(item: contact)
                             }
@@ -71,7 +71,7 @@ struct ContactsListView<Presenter: ContactsListPresenterProtocol>: View {
                 }
                 .listStyle(.insetGrouped)
                 .refreshable {
-                    await presenter.refresh()
+                    await viewModel.refresh()
                 }
             }
         }
@@ -79,7 +79,7 @@ struct ContactsListView<Presenter: ContactsListPresenterProtocol>: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    presenter.didTapAddFriend()
+                    viewModel.didTapAddFriend()
                 } label: {
                     Image(systemName: "person.badge.plus")
                 }
@@ -87,12 +87,12 @@ struct ContactsListView<Presenter: ContactsListPresenterProtocol>: View {
             }
         }
         .onAppear {
-            presenter.onAppear()
+            viewModel.onAppear()
         }
-        .alert("无法创建聊天", isPresented: $presenter.chatErrorMessage.isPresent) {
+        .alert("无法创建聊天", isPresented: $viewModel.chatErrorMessage.isPresent) {
             Button("知道了", role: .cancel) {}
         } message: {
-            Text(presenter.chatErrorMessage ?? "")
+            Text(viewModel.chatErrorMessage ?? "")
         }
     }
 }

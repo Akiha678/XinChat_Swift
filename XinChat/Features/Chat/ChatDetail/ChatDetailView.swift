@@ -1,28 +1,28 @@
 import SwiftUI
 
 /// 单聊详情页面，展示持久化消息，并通过 WebSocket 实时接收新消息。
-struct ChatDetailView<Presenter: ChatDetailPresenterProtocol>: View {
-    @State private var presenter: Presenter
+struct ChatDetailView: View {
+    @State private var viewModel: ChatDetailViewModel
     @FocusState private var isInputFocused: Bool
 
-    init(presenter: @autoclosure @escaping () -> Presenter) {
-        _presenter = State(initialValue: presenter())
+    init(viewModel: @autoclosure @escaping () -> ChatDetailViewModel) {
+        _viewModel = State(initialValue: viewModel())
     }
 
     var body: some View {
-        @Bindable var presenter = presenter
+        @Bindable var viewModel = viewModel
 
         VStack(spacing: 0) {
-            AppBarView(title: presenter.title) {
+            AppBarView(title: viewModel.title) {
                 isInputFocused = false
-                presenter.didTapBack()
+                viewModel.didTapBack()
             }
 
             ZStack {
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(spacing: 10) {
-                            ForEach(presenter.messages) { message in
+                            ForEach(viewModel.messages) { message in
                                 ChatMessageBubbleView(item: message)
                                     .id(message.id)
                             }
@@ -30,7 +30,7 @@ struct ChatDetailView<Presenter: ChatDetailPresenterProtocol>: View {
                         .padding(.vertical, 10)
                     }
                     .scrollDismissesKeyboard(.interactively)
-                    .onChange(of: presenter.messages.last?.id) { _, lastID in
+                    .onChange(of: viewModel.messages.last?.id) { _, lastID in
                         guard let lastID else { return }
                         withAnimation(.easeOut(duration: 0.2)) {
                             proxy.scrollTo(lastID, anchor: .bottom)
@@ -38,7 +38,7 @@ struct ChatDetailView<Presenter: ChatDetailPresenterProtocol>: View {
                     }
                 }
 
-                if presenter.isLoading && presenter.messages.isEmpty {
+                if viewModel.isLoading && viewModel.messages.isEmpty {
                     ProgressView()
                         .controlSize(.large)
                 }
@@ -47,20 +47,20 @@ struct ChatDetailView<Presenter: ChatDetailPresenterProtocol>: View {
             .background(AppTheme.background)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            inputBar(draftText: $presenter.draftText)
+            inputBar(draftText: $viewModel.draftText)
         }
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
         .onAppear {
-            presenter.onAppear()
+            viewModel.onAppear()
         }
         .onDisappear {
-            presenter.onDisappear()
+            viewModel.onDisappear()
         }
-        .alert("操作失败", isPresented: $presenter.errorMessage.isPresent) {
+        .alert("操作失败", isPresented: $viewModel.errorMessage.isPresent) {
             Button("知道了", role: .cancel) {}
         } message: {
-            Text(presenter.errorMessage ?? "")
+            Text(viewModel.errorMessage ?? "")
         }
     }
 
@@ -75,15 +75,15 @@ struct ChatDetailView<Presenter: ChatDetailPresenterProtocol>: View {
                 .focused($isInputFocused)
                 .submitLabel(.send)
                 .onSubmit {
-                    presenter.didTapSend()
+                    viewModel.didTapSend()
                 }
 
             Button("发送") {
-                presenter.didTapSend()
+                viewModel.didTapSend()
             }
             .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(presenter.canSend ? AppTheme.tint : AppTheme.tertiaryText)
-            .disabled(!presenter.canSend)
+            .foregroundStyle(viewModel.canSend ? AppTheme.tint : AppTheme.tertiaryText)
+            .disabled(!viewModel.canSend)
             .frame(width: 46)
         }
         .padding(.horizontal, 12)

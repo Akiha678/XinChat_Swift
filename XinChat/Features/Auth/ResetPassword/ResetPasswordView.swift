@@ -1,23 +1,23 @@
 import SwiftUI
 
 /// 账号找回与密码重置页面。
-struct ResetPasswordView<Presenter: ResetPasswordPresenterProtocol>: View {
-    @State private var presenter: Presenter
+struct ResetPasswordView: View {
+    @State private var viewModel: ResetPasswordViewModel
     @FocusState private var isEmailFocused: Bool
     @FocusState private var isCodeFocused: Bool
     @FocusState private var isPasswordFocused: Bool
 
-    init(presenter: @autoclosure @escaping () -> Presenter) {
-        _presenter = State(initialValue: presenter())
+    init(viewModel: @autoclosure @escaping () -> ResetPasswordViewModel) {
+        _viewModel = State(initialValue: viewModel())
     }
 
     var body: some View {
-        @Bindable var presenter = presenter
+        @Bindable var viewModel = viewModel
 
         VStack(alignment: .leading, spacing: 0) {
             AuthBackButton {
                 dismissKeyboard()
-                presenter.didTapBack()
+                viewModel.didTapBack()
             }
 
             Text("账号找回")
@@ -34,7 +34,7 @@ struct ResetPasswordView<Presenter: ResetPasswordPresenterProtocol>: View {
 
             UnderlineTextFieldView(
                 placeholder: "输入邮箱地址",
-                text: $presenter.email,
+                text: $viewModel.email,
                 inputKind: .email,
                 submitLabel: .next,
                 isFocused: $isEmailFocused
@@ -47,7 +47,7 @@ struct ResetPasswordView<Presenter: ResetPasswordPresenterProtocol>: View {
             HStack(alignment: .center, spacing: 12) {
                 UnderlineTextFieldView(
                     placeholder: "输入邮箱验证码",
-                    text: $presenter.code,
+                    text: $viewModel.code,
                     inputKind: .numberPad,
                     submitLabel: .next,
                     isFocused: $isCodeFocused
@@ -57,39 +57,39 @@ struct ResetPasswordView<Presenter: ResetPasswordPresenterProtocol>: View {
 
                 Button {
                     dismissKeyboard()
-                    presenter.didTapGetCode()
+                    viewModel.didTapGetCode()
                 } label: {
-                    Text(presenter.isCountingDown ? "\(presenter.remainingSeconds)s" : "获取验证码")
+                    Text(viewModel.isCountingDown ? "\(viewModel.remainingSeconds)s" : "获取验证码")
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(presenter.isCountingDown ? AppTheme.secondaryText : AppTheme.authLinkBlue)
+                        .foregroundStyle(viewModel.isCountingDown ? AppTheme.secondaryText : AppTheme.authLinkBlue)
                         .frame(minWidth: 80, alignment: .trailing)
                 }
-                .disabled(presenter.isCountingDown)
+                .disabled(viewModel.isCountingDown)
             }
             .padding(.top, 16)
             .padding(.horizontal, 28)
 
             UnderlineTextFieldView(
                 placeholder: "设置新密码",
-                text: $presenter.newPassword,
+                text: $viewModel.newPassword,
                 isSecure: true,
                 inputKind: .standard,
                 submitLabel: .done,
                 isFocused: $isPasswordFocused
             ) {
                 dismissKeyboard()
-                presenter.didTapSubmit()
+                viewModel.didTapSubmit()
             }
             .padding(.top, 16)
             .padding(.horizontal, 28)
 
             AuthPrimaryButton(
                 title: "重置密码",
-                isEnabled: presenter.isSubmitEnabled,
-                isLoading: presenter.isSubmitting
+                isEnabled: viewModel.isSubmitEnabled,
+                isLoading: viewModel.isSubmitting
             ) {
                 dismissKeyboard()
-                presenter.didTapSubmit()
+                viewModel.didTapSubmit()
             }
             .padding(.top, 32)
             .padding(.horizontal, 28)
@@ -103,20 +103,17 @@ struct ResetPasswordView<Presenter: ResetPasswordPresenterProtocol>: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .onDisappear {
-            presenter.onDisappear()
+            viewModel.onDisappear()
         }
-        .toast(message: $presenter.toastMessage)
-        .alert("操作失败", isPresented: $presenter.errorMessage.isPresent) {
+        .toast(message: $viewModel.toastMessage)
+        .alert("操作失败", isPresented: $viewModel.errorMessage.isPresent) {
             Button("知道了", role: .cancel) {}
         } message: {
-            Text(presenter.errorMessage ?? "")
+            Text(viewModel.errorMessage ?? "")
         }
-        .alert(
-            "重置成功",
-            isPresented: $presenter.isSuccessAlertPresented
-        ) {
+        .alert("重置成功", isPresented: $viewModel.isSuccessAlertPresented) {
             Button("确定") {
-                presenter.didConfirmSuccess()
+                viewModel.didConfirmSuccess()
             }
         } message: {
             Text("密码已重置，请返回使用新密码登录")

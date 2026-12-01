@@ -1,22 +1,22 @@
 import SwiftUI
 
 /// 密码登录第二步：输入密码页面。
-struct PasswordInputView<Presenter: PasswordInputPresenterProtocol>: View {
-    @State private var presenter: Presenter
+struct PasswordInputView: View {
+    @State private var viewModel: PasswordInputViewModel
     @State private var errorFeedbackTrigger = 0
     @FocusState private var isPasswordFocused: Bool
 
-    init(presenter: @autoclosure @escaping () -> Presenter) {
-        _presenter = State(initialValue: presenter())
+    init(viewModel: @autoclosure @escaping () -> PasswordInputViewModel) {
+        _viewModel = State(initialValue: viewModel())
     }
 
     var body: some View {
-        @Bindable var presenter = presenter
+        @Bindable var viewModel = viewModel
 
         VStack(alignment: .leading, spacing: 0) {
             AuthBackButton {
                 isPasswordFocused = false
-                presenter.didTapBack()
+                viewModel.didTapBack()
             }
 
             Text("输入密码")
@@ -26,14 +26,14 @@ struct PasswordInputView<Presenter: PasswordInputPresenterProtocol>: View {
                 .padding(.horizontal, 28)
 
             HStack(spacing: 10) {
-                Text("账号：\(presenter.account)")
+                Text("账号：\(viewModel.account)")
                     .font(.system(size: 14))
                     .foregroundStyle(AppTheme.secondaryText)
                     .lineLimit(1)
 
                 Button("切换账号") {
                     isPasswordFocused = false
-                    presenter.didTapBack()
+                    viewModel.didTapBack()
                 }
                 .font(.system(size: 14))
                 .foregroundStyle(AppTheme.authLinkBlue)
@@ -43,25 +43,25 @@ struct PasswordInputView<Presenter: PasswordInputPresenterProtocol>: View {
 
             UnderlineTextFieldView(
                 placeholder: "输入密码",
-                text: $presenter.password,
+                text: $viewModel.password,
                 isSecure: true,
                 inputKind: .standard,
                 submitLabel: .go,
                 isFocused: $isPasswordFocused
             ) {
                 isPasswordFocused = false
-                presenter.didTapLogin()
+                viewModel.didTapLogin()
             }
             .padding(.top, 32)
             .padding(.horizontal, 28)
 
             AuthPrimaryButton(
                 title: "登录",
-                isEnabled: presenter.isLoginEnabled,
-                isLoading: presenter.isLoading
+                isEnabled: viewModel.isLoginEnabled,
+                isLoading: viewModel.isLoading
             ) {
                 isPasswordFocused = false
-                presenter.didTapLogin()
+                viewModel.didTapLogin()
             }
             .padding(.top, 28)
             .padding(.horizontal, 28)
@@ -69,14 +69,14 @@ struct PasswordInputView<Presenter: PasswordInputPresenterProtocol>: View {
             HStack {
                 Button("验证码登录") {
                     isPasswordFocused = false
-                    presenter.didTapSwitchToVerifyCode()
+                    viewModel.didTapSwitchToVerifyCode()
                 }
 
                 Spacer()
 
                 Button("账号找回") {
                     isPasswordFocused = false
-                    presenter.didTapFindAccount()
+                    viewModel.didTapFindAccount()
                 }
             }
             .font(.system(size: 14))
@@ -91,27 +91,27 @@ struct PasswordInputView<Presenter: PasswordInputPresenterProtocol>: View {
         .onAppear {
             isPasswordFocused = true
         }
-        .onChange(of: presenter.errorMessage) { _, newValue in
+        .onChange(of: viewModel.errorMessage) { _, newValue in
             if newValue != nil {
                 errorFeedbackTrigger += 1
             }
         }
         .sensoryFeedback(.error, trigger: errorFeedbackTrigger)
-        .onChange(of: presenter.shouldRefocusPassword) { _, refocus in
-            if refocus && presenter.errorMessage == nil {
+        .onChange(of: viewModel.shouldRefocusPassword) { _, refocus in
+            if refocus && viewModel.errorMessage == nil {
                 isPasswordFocused = true
-                presenter.shouldRefocusPassword = false
+                viewModel.shouldRefocusPassword = false
             }
         }
-        .alert("登录失败", isPresented: $presenter.errorMessage.isPresent) {
+        .alert("登录失败", isPresented: $viewModel.errorMessage.isPresent) {
             Button("知道了", role: .cancel) {
-                if presenter.shouldRefocusPassword {
+                if viewModel.shouldRefocusPassword {
                     isPasswordFocused = true
-                    presenter.shouldRefocusPassword = false
+                    viewModel.shouldRefocusPassword = false
                 }
             }
         } message: {
-            Text(presenter.errorMessage ?? "")
+            Text(viewModel.errorMessage ?? "")
         }
     }
 }
