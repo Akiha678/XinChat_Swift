@@ -1,7 +1,6 @@
 import Foundation
-import UIKit
 
-enum ChatRealtimeEvent {
+enum ChatRealtimeEvent: Sendable {
     case connected
     case disconnected
     case messageCreated(ChatMessage)
@@ -12,24 +11,23 @@ enum ChatRealtimeEvent {
 protocol ChatRealtimeClientProtocol: AnyObject {
     func connect(accessToken: String)
     func disconnect()
+    func reconnectIfNeeded()
     @discardableResult
     func observe(_ handler: @escaping (ChatRealtimeEvent) -> Void) -> UUID
     func removeObserver(_ token: UUID)
 }
 
-///
 /// 应用级 WebSocket 客户端：
-/// - 使用 Keychain 中的 Bearer Token 完成握手；
+/// - 使用 Bearer Token 完成握手；
 /// - 断线后指数退避重连；
 /// - 心跳发现半开连接；
-/// - 将稳定的服务端事件广播给业务 ViewModel。
-///
+/// - 将稳定的服务端事件广播给业务 Interactor。
 final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
-    private struct EventHeader: Decodable {
+    private nonisolated struct EventHeader: Decodable, Sendable {
         let type: String
     }
 
-    private struct MessageEnvelope: Decodable {
+    private nonisolated struct MessageEnvelope: Decodable, Sendable {
         let type: String
         let data: ChatMessage
     }
@@ -38,7 +36,7 @@ final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
     private var webSocketTask: URLSessionWebSocketTask?
     private var receiveTask: Task<Void, Never>?
     private var reconnectTask: Task<Void, Never>?
-    private var heartbeatTimer: Timer?
+    private var heartbeatTask: Task<Void, Never>?
     private var accessToken: String?
     private var reconnectAttempt = 0
     private var shouldReconnect = false
@@ -49,20 +47,6 @@ final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
         delegate: self,
         delegateQueue: nil
     )
-
-    override init() {
-        super.init()
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(applicationDidBecomeActive),
-            name: UIApplication.didBecomeActiveNotification,
-            object: nil
-        )
-    }
-
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
 
     func connect(accessToken: String) {
         self.accessToken = accessToken
@@ -124,9 +108,12 @@ final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
     private func handle(_ message: URLSessionWebSocketTask.Message) {
         let data: Data?
         switch message {
-        case let .string(text): data = text.data(using: .utf8)
-        case let .data(binary): data = binary
-        @unknown default: data = nil
+        case let .string(text):
+            data = text.data(using: .utf8)
+        case let .data(binary):
+            data = binary
+        @unknown default:
+            data = nil
         }
         guard let data,
               let header = try? JSONDecoder().decode(EventHeader.self, from: data) else { return }
@@ -175,14 +162,18 @@ final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
 
     private func startHeartbeat() {
         stopHeartbeat()
-        heartbeatTimer = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in self?.sendPing() }
+        heartbeatTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(20))
+                guard !Task.isCancelled, let self else { return }
+                sendPing()
+            }
         }
     }
 
     private func stopHeartbeat() {
-        heartbeatTimer?.invalidate()
-        heartbeatTimer = nil
+        heartbeatTask?.cancel()
+        heartbeatTask = nil
     }
 
     private func sendPing() {
@@ -203,7 +194,7 @@ final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
         observers.values.forEach { $0(event) }
     }
 
-    @objc private func applicationDidBecomeActive() {
+    func reconnectIfNeeded() {
         if shouldReconnect, webSocketTask == nil {
             reconnectTask?.cancel()
             reconnectTask = nil

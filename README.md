@@ -3,16 +3,16 @@
 
   # XinChat Swift
 
-  一个使用 Swift、UIKit 与 MVVM 构建的通讯应用学习项目。
+  一个使用 Swift、SwiftUI 与 VIPER 架构构建的通讯应用项目。
 
   [English](README_EN.md) · 简体中文
 </div>
 
 ## 项目简介
 
-XinChat 是一个持续开发中的开源 iOS 通讯应用示例。项目关注真实业务中常见的代码组织方式：通过 MVVM 管理页面状态，以 Repository 隔离数据来源，使用依赖注入完成模块组装，并集中封装网络与通用 UI。
+XinChat 是一个持续开发中的开源 iOS 通讯应用示例。项目采用主流企业级 **VIPER + SwiftUI** 分层架构：以 View / Interactor / Presenter / Entity / Router 严格隔离界面渲染、业务逻辑、展示状态与导航流转，结合 Domain/Data Repository 隔离数据来源，并通过 Composition Root 完成依赖注入与模块组装。
 
-当前版本提供账号登录、消息列表、聊天详情、远端联系人、添加好友和个人中心等基础页面，适合作为 UIKit 通讯类项目的起点或架构学习示例。
+当前版本提供邮箱验证码/密码登录、密码找回、协议查看、消息列表、单聊详情、远端联系人、添加好友、好友申请收件箱以及个人中心设置等完整业务模块。
 
 > 如果这个项目对你有帮助，欢迎点亮 Star。反馈和改进建议也非常欢迎。
 
@@ -28,112 +28,110 @@ XinChat 是一个持续开发中的开源 iOS 通讯应用示例。项目关注�
 
 ## 功能
 
-- 三栏主界面：消息、联系人、我的
-- 用户名密码登录、登录状态持久化和退出登录
-- 会话列表实时刷新、最近消息排序、持久化未读数和 Tab 红点
-- 聊天消息气泡、历史消息加载和远端消息发送
-- 联系人网络加载、下拉刷新和失败重试
-- 按用户名搜索用户、发送好友申请，并防止重复提交
-- 好友申请收件箱、待处理数量提示，以及同意/拒绝操作
+- 三栏主界面：消息、联系人、我的（各 Tab 独立 `NavigationStack`）
+- 邮箱验证码登录（未注册自动注册）、密码登录、账号找回与密码重置、协议/隐私查看
+- 基于 Keychain + SessionManager 的持久化登录态与退出登录
+- 会话列表实时刷新、最近消息排序、持久化未读数与 Tab 红点
+- 聊天消息气泡、历史消息加载、实时 WebSocket 推送去重与远端发送
+- 联系人并行加载、下拉刷新、失败重试与好友状态实时同步
+- 按用户名防抖搜索用户、发送好友申请并防止重复提交
+- 好友申请收件箱、待处理数量提示以及同意/拒绝操作
 - 从消息或联系人进入聊天详情，并自动隐藏底部 TabBar
-- 浅色与深色模式适配
+- 浅色与深色模式适配，Debug 模式支持设置页动态切换服务环境
 
 ## 技术栈
 
 | 类型 | 技术 | 用途 |
 | --- | --- | --- |
-| 语言 | Swift | 业务与界面开发 |
-| UI | UIKit | 业务页面与导航结构 |
-| 生命周期 | SwiftUI | App 入口和 UIKit 桥接 |
-| 自动布局 | SnapKit 5.7.1 | 代码化约束布局 |
-| 网络 | Alamofire 5.12.0 | HTTP 请求、校验与解码 |
-| 实时通信 | URLSessionWebSocketTask | 消息推送、心跳与断线重连 |
-| 安全存储 | Keychain Services | 登录访问令牌 |
-| 架构 | MVVM + Repository | 状态管理与数据源隔离 |
+| 语言 | Swift | 业务与界面开发（Swift Concurrency） |
+| UI | SwiftUI | 声明式界面与响应式导航 |
+| 响应式状态 | Observation (`@Observable`) | Presenter 状态驱动 |
+| 网络 | Alamofire 5.12.0 | HTTP 请求、校验与 `async/await` 解码 |
+| 实时通信 | URLSessionWebSocketTask | 消息推送、心跳与指数退避重连 |
+| 安全存储 | Keychain Services | 登录访问令牌安全存储 |
+| 架构 | VIPER + Clean Repository | 业务分层、路由解耦与可测试性 |
+| 测试 | Swift Testing (`XinChatTests`) | Presenter / Interactor / Repository 单元测试 |
 | 依赖管理 | Swift Package Manager | 第三方依赖集成 |
 
 ## 架构设计
 
-依赖方向保持从页面层指向抽象，不让 ViewController 直接依赖 Alamofire：
+每个业务模块遵循标准 VIPER 契约（`Contract` / `Entity` / `Interactor` / `Presenter` / `Router` / `Builder` / `View`），依赖方向严格面向协议：
 
 ```text
-ViewController / Cell
+   View (SwiftUI)
+        │  用户意图 / 状态绑定
+        ▼
+    Presenter ──────▶ Router ──▶ Navigator / Builder
         │
         ▼
-    ViewModel
+    Interactor
         │
         ▼
-Repository Protocol
+Repository Protocol (Domain)
         │
         ▼
- NetworkClient Protocol
-        │
-        ▼
-    Alamofire
+  Repository Impl (Data) ──▶ NetworkClient Protocol ──▶ Alamofire
 ```
 
-- `AppContainer` 创建并持有共享服务，是应用的 Composition Root。
-- `AppRootViewController` 根据登录状态切换登录页与主 TabBar。
-- `ViewController` 只负责布局、用户交互和状态渲染。
-- `ViewModel` 组织页面数据，将请求过程转换为页面状态。
-- `Repository` 隔离网络、本地数据库或缓存等数据来源。
-- `NetworkClient` 统一处理请求构建、状态码验证、模型解码和错误映射。
-- `AppBarView` 统一业务详情页的标题、返回和右侧操作区域，减少重复导航布局。
+- `AppContainer`：应用组合根（Composition Root），创建并持有 `SessionManager`、`NetworkClient`、Repositories 与 `ChatRealtimeClient`。
+- `AppRoot`：根 VIPER 模块，根据认证状态协调 `AuthFlowView` 与 `MainTabView` 切换并管理 WebSocket 生命周期。
+- `View`：纯 SwiftUI 声明式视图，仅通过协议观察 Presenter 并转发交互意图。
+- `Presenter`：负责状态编排、领域实体到展示模型的映射、以及协调 Router 跳转。
+- `Interactor`：纯业务逻辑与用例编排，不依赖 SwiftUI/UIKit。
+- `Router & Navigator`：负责类型安全的路由跳转与模态展示。
+- `Builder`：负责完成模块内 VIPER 各角色装配与依赖注入。
 
 ## 项目目录
 
 ```text
 XinChat/
-├── App/                                   # 应用装配、生命周期与启动入口
-│   ├── XinChatApp.swift                   # SwiftUI App 入口
-│   ├── ContentView.swift                  # SwiftUI / UIKit 桥接
-│   ├── AppContainer.swift                 # 依赖注入组合根 (Composition Root)
-│   ├── AppRootViewController.swift        # 根页面状态协调 (登录与主界面切换)
-│   ├── AppSession.swift                   # 全局用户会话与令牌状态
-│   └── Assets.xcassets                    # 应用图标与静态资源
-├── Core/                                  # 基础设施与通用底层共享层
-│   ├── Config/AppEnvironment.swift        # 多环境集中配置 (Dev/Staging/Prod)
-│   ├── Network/                           # 网络客户端封装与 API Endpoint
-│   ├── Realtime/                          # WebSocket 实时通信引擎
-│   ├── Security/                          # Keychain 硬件级安全存储
-│   ├── Models/                            # 全局领域实体模型 (Auth/Chat Models)
-│   ├── Repositories/                      # 数据仓库层 (Auth/Chat Repository)
-│   └── DesignSystem/                      # 统一设计系统 (Theme 主题令牌与公共 UI 组件)
-└── Feature/                               # 业务特性层 (标准 MVVM 模式)
-    ├── Root/                              # 主界面 TabBar 框架
-    ├── Auth/                              # 认证模块 (登录/验证码输入/找回密码)
-    ├── Chat/                              # 聊天会话与消息模块 (列表与详情)
-    ├── Contacts/                          # 通讯录、添加好友与好友申请
-    └── Profile/                           # 个人中心与资料设置
+├── App/                                   # 应用启动、依赖容器与根场景
+│   ├── XinChatApp.swift                   # SwiftUI @main 入口
+│   ├── AppContainer.swift                 # 依赖注入组合根
+│   ├── Assets.xcassets                    # 应用图标与静态资源
+│   └── Root/                              # 根路由 VIPER 模块 (Auth / MainTab 切换)
+├── Core/                                  # 基础设施与领域共享层
+│   ├── Config/AppEnvironment.swift        # 多环境配置 (Dev/Stag/Prod)
+│   ├── Session/                           # KeychainStore 与 SessionManager
+│   ├── Network/                           # APIEndpoint、AuthAPI、ChatAPI、NetworkClient
+│   ├── Realtime/                          # WebSocket 实时通信客户端
+│   ├── Domain/                            # 领域实体 (Entities) 与仓库协议 (Repositories)
+│   ├── Data/                              # 仓库具体实现 (AuthRepository / ChatRepository)
+│   └── DesignSystem/                      # 统一视觉令牌与 SwiftUI 通用组件
+└── Features/                              # 业务特性层 (标准 VIPER 模块)
+    ├── MainTab/                           # 主界面三栏 Tab 容器与导航协调器
+    ├── Auth/                              # 认证流程 (Login / PasswordInput / VerifyCodeInput / ResetPassword / Policy)
+    ├── Chat/                              # 聊天模块 (ConversationList / ChatDetail)
+    ├── Contacts/                          # 通讯录模块 (ContactsList / AddFriend / FriendRequests)
+    └── Profile/                           # 个人中心与环境设置
+XinChatTests/                              # 单元测试套件 (Swift Testing)
 ```
 
-## 运行项目
+## 运行与测试
 
-1. 克隆仓库：
+1. 使用 Xcode 打开 `XinChat.xcodeproj`。
+2. 等待 Swift Package Manager 自动解析 Alamofire。
+3. 选择模拟器或真机运行 `XinChat` Scheme。
 
-   ```bash
-   git clone <repository-url>
-   cd XinChat
-   ```
-
-2. 使用 Xcode 打开 `XinChat.xcodeproj`。
-3. 等待 Swift Package Manager 自动解析 SnapKit 和 Alamofire。
-4. 选择模拟器或已签名的真机，运行 `XinChat` Scheme。
-
-命令行无签名构建示例：
+命令行构建与测试示例：
 
 ```bash
+# 构建
 xcodebuild \
   -project XinChat.xcodeproj \
   -scheme XinChat \
   -destination 'generic/platform=iOS' \
   CODE_SIGNING_ALLOWED=NO \
   build
+
+# 运行单元测试
+xcodebuild \
+  -project XinChat.xcodeproj \
+  -scheme XinChat \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  CODE_SIGNING_ALLOWED=NO \
+  test
 ```
-
-## 贡献
-
-欢迎提交 Issue 或 Pull Request。新增功能时请尽量保持现有分层边界，并为重要业务逻辑补充测试和必要注释。
 
 ## License
 

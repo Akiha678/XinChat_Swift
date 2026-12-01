@@ -7,15 +7,30 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A10000000000000000000001 /* SnapKit in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000011 /* SnapKit */; };
 		A10000000000000000000002 /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000012 /* Alamofire */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		B10000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E28B898F3020806D0081DDE6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E28B89963020806D0081DDE6;
+			remoteInfo = XinChat;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		B10000000000000000000002 /* XinChatTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = XinChatTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E28B89973020806D0081DDE6 /* XinChat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = XinChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		B10000000000000000000003 /* XinChatTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = XinChatTests;
+			sourceTree = "<group>";
+		};
 		E28B89993020806D0081DDE6 /* XinChat */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = XinChat;
@@ -24,11 +39,17 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		B10000000000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E28B89943020806D0081DDE6 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000001 /* SnapKit in Frameworks */,
 				A10000000000000000000002 /* Alamofire in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -40,6 +61,7 @@
 			isa = PBXGroup;
 			children = (
 				E28B89993020806D0081DDE6 /* XinChat */,
+				B10000000000000000000003 /* XinChatTests */,
 				E28B89983020806D0081DDE6 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -48,6 +70,7 @@
 			isa = PBXGroup;
 			children = (
 				E28B89973020806D0081DDE6 /* XinChat.app */,
+				B10000000000000000000002 /* XinChatTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -55,6 +78,29 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		B10000000000000000000005 /* XinChatTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B10000000000000000000006 /* Build configuration list for PBXNativeTarget "XinChatTests" */;
+			buildPhases = (
+				B10000000000000000000007 /* Sources */,
+				B10000000000000000000004 /* Frameworks */,
+				B10000000000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B10000000000000000000009 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B10000000000000000000003 /* XinChatTests */,
+			);
+			name = XinChatTests;
+			packageProductDependencies = (
+			);
+			productName = XinChatTests;
+			productReference = B10000000000000000000002 /* XinChatTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		E28B89963020806D0081DDE6 /* XinChat */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = E28B89A23020806E0081DDE6 /* Build configuration list for PBXNativeTarget "XinChat" */;
@@ -72,7 +118,6 @@
 			);
 			name = XinChat;
 			packageProductDependencies = (
-				A10000000000000000000011 /* SnapKit */,
 				A10000000000000000000012 /* Alamofire */,
 			);
 			productName = XinChat;
@@ -89,6 +134,10 @@
 				LastSwiftUpdateCheck = 2600;
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
+					B10000000000000000000005 = {
+						CreatedOnToolsVersion = 26.0.1;
+						TestTargetID = E28B89963020806D0081DDE6;
+					};
 					E28B89963020806D0081DDE6 = {
 						CreatedOnToolsVersion = 26.0.1;
 					};
@@ -104,7 +153,6 @@
 			mainGroup = E28B898E3020806D0081DDE6;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				A10000000000000000000021 /* XCRemoteSwiftPackageReference "SnapKit" */,
 				A10000000000000000000022 /* XCRemoteSwiftPackageReference "Alamofire" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -113,11 +161,19 @@
 			projectRoot = "";
 			targets = (
 				E28B89963020806D0081DDE6 /* XinChat */,
+				B10000000000000000000005 /* XinChatTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		B10000000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E28B89953020806D0081DDE6 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -128,6 +184,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		B10000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		E28B89933020806D0081DDE6 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -137,7 +200,57 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		B10000000000000000000009 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E28B89963020806D0081DDE6 /* XinChat */;
+			targetProxy = B10000000000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		B1000000000000000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = J2U78SRH2G;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.seanchen.swift.XinChatTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/XinChat.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/XinChat";
+			};
+			name = Debug;
+		};
+		B1000000000000000000000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = J2U78SRH2G;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.seanchen.swift.XinChatTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/XinChat.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/XinChat";
+			};
+			name = Release;
+		};
 		E28B89A03020806E0081DDE6 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -328,6 +441,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		B10000000000000000000006 /* Build configuration list for PBXNativeTarget "XinChatTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1000000000000000000000A /* Debug */,
+				B1000000000000000000000B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		E28B89923020806D0081DDE6 /* Build configuration list for PBXProject "XinChat" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -349,14 +471,6 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		A10000000000000000000021 /* XCRemoteSwiftPackageReference "SnapKit" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/SnapKit/SnapKit.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 5.7.1;
-			};
-		};
 		A10000000000000000000022 /* XCRemoteSwiftPackageReference "Alamofire" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/Alamofire/Alamofire.git";
@@ -368,11 +482,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		A10000000000000000000011 /* SnapKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A10000000000000000000021 /* XCRemoteSwiftPackageReference "SnapKit" */;
-			productName = SnapKit;
-		};
 		A10000000000000000000012 /* Alamofire */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000022 /* XCRemoteSwiftPackageReference "Alamofire" */;

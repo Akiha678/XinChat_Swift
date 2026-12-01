@@ -1,0 +1,204 @@
+import Foundation
+@testable import XinChat
+
+final class MockKeychainStore: KeychainStoreProtocol, @unchecked Sendable {
+    var storedToken: String?
+    var shouldFailSave = false
+
+    func saveToken(_ token: String) -> Bool {
+        guard !shouldFailSave else { return false }
+        storedToken = token
+        return true
+    }
+
+    func loadToken() -> String? {
+        storedToken
+    }
+
+    func deleteToken() {
+        storedToken = nil
+    }
+}
+
+final class MockNetworkClient: NetworkClientProtocol {
+    var handler: ((APIEndpoint) async throws -> Any)?
+    private(set) var requestedPaths: [String] = []
+
+    func request<T: Decodable & Sendable>(
+        _ endpoint: APIEndpoint,
+        responseType: T.Type
+    ) async throws -> T {
+        requestedPaths.append(endpoint.path)
+        guard let handler else {
+            throw NetworkError.invalidResponse
+        }
+        let raw = try await handler(endpoint)
+        guard let typed = raw as? T else {
+            throw NetworkError.invalidResponse
+        }
+        return typed
+    }
+}
+
+final class MockAuthRepository: AuthRepositoryProtocol {
+    var loginResult: Result<AuthenticatedSession, Error> = .failure(NetworkError.invalidResponse)
+    var sendEmailCodeResult: Result<String, Error> = .success("验证码已发送")
+    var loginByEmailResult: Result<AuthenticatedSession, Error> = .failure(NetworkError.invalidResponse)
+    var sendResetCodeResult: Result<String, Error> = .success("重置码已发送")
+    var resetPasswordResult: Result<Void, Error> = .success(())
+
+    private(set) var lastRequestedEmail: String?
+
+    func login(username: String, password: String) async throws -> AuthenticatedSession {
+        try loginResult.get()
+    }
+
+    func sendEmailCode(email: String) async throws -> String {
+        lastRequestedEmail = email
+        return try sendEmailCodeResult.get()
+    }
+
+    func loginByEmail(email: String, code: String) async throws -> AuthenticatedSession {
+        try loginByEmailResult.get()
+    }
+
+    func sendPasswordResetCode(email: String) async throws -> String {
+        lastRequestedEmail = email
+        return try sendResetCodeResult.get()
+    }
+
+    func resetPassword(email: String, code: String, newPassword: String) async throws {
+        try resetPasswordResult.get()
+    }
+}
+
+final class MockChatRepository: ChatRepositoryProtocol {
+    var contactsResult: Result<[Contact], Error> = .success([])
+    var candidatesResult: Result<[Contact], Error> = .success([])
+    var sendFriendRequestResult: Result<FriendRequestReceipt, Error> = .success(FriendRequestReceipt(id: 1))
+    var incomingRequestsResult: Result<[FriendRequest], Error> = .success([])
+    var acceptRequestResult: Result<FriendRequest, Error> = .failure(NetworkError.invalidResponse)
+    var rejectRequestResult: Result<FriendRequest, Error> = .failure(NetworkError.invalidResponse)
+    var conversationsResult: Result<[Conversation], Error> = .success([])
+    var createConversationResult: Result<Conversation, Error> = .failure(NetworkError.invalidResponse)
+    var messagesResult: Result<[ChatMessage], Error> = .success([])
+    var sendMessageResult: Result<ChatMessage, Error> = .failure(NetworkError.invalidResponse)
+    var markReadResult: Result<ReadConversationReceipt, Error> = .success(
+        ReadConversationReceipt(conversationId: 1, lastReadMessageId: nil)
+    )
+
+    private(set) var markReadCallCount = 0
+    private(set) var sendFriendRequestCallCount = 0
+
+    func fetchContacts() async throws -> [Contact] {
+        try contactsResult.get()
+    }
+
+    func fetchFriendCandidates(keyword: String) async throws -> [Contact] {
+        try candidatesResult.get()
+    }
+
+    func sendFriendRequest(contactID: Int) async throws -> FriendRequestReceipt {
+        sendFriendRequestCallCount += 1
+        return try sendFriendRequestResult.get()
+    }
+
+    func fetchIncomingFriendRequests() async throws -> [FriendRequest] {
+        try incomingRequestsResult.get()
+    }
+
+    func acceptFriendRequest(requestID: Int) async throws -> FriendRequest {
+        try acceptRequestResult.get()
+    }
+
+    func rejectFriendRequest(requestID: Int) async throws -> FriendRequest {
+        try rejectRequestResult.get()
+    }
+
+    func fetchConversations() async throws -> [Conversation] {
+        try conversationsResult.get()
+    }
+
+    func createDirectConversation(friendID: Int) async throws -> Conversation {
+        try createConversationResult.get()
+    }
+
+    func fetchMessages(conversationID: Int) async throws -> [ChatMessage] {
+        try messagesResult.get()
+    }
+
+    func sendMessage(conversationID: Int, content: String) async throws -> ChatMessage {
+        try sendMessageResult.get()
+    }
+
+    func markConversationRead(conversationID: Int) async throws -> ReadConversationReceipt {
+        markReadCallCount += 1
+        return try markReadResult.get()
+    }
+}
+
+final class MockRealtimeClient: ChatRealtimeClientProtocol {
+    private(set) var connectedToken: String?
+    private(set) var disconnectCallCount = 0
+    private var observers: [UUID: (ChatRealtimeEvent) -> Void] = [:]
+
+    func connect(accessToken: String) {
+        connectedToken = accessToken
+    }
+
+    func disconnect() {
+        connectedToken = nil
+        disconnectCallCount += 1
+    }
+
+    func reconnectIfNeeded() {}
+
+    @discardableResult
+    func observe(_ handler: @escaping (ChatRealtimeEvent) -> Void) -> UUID {
+        let id = UUID()
+        observers[id] = handler
+        return id
+    }
+
+    func removeObserver(_ token: UUID) {
+        observers.removeValue(forKey: token)
+    }
+
+    func emit(_ event: ChatRealtimeEvent) {
+        observers.values.forEach { $0(event) }
+    }
+}
+
+enum TestFixtures {
+    static let user = AuthenticatedUser(
+        id: 101,
+        username: "alice",
+        displayName: "Alice",
+        email: "alice@example.com",
+        avatarColor: 1
+    )
+
+    static let session = AuthenticatedSession(
+        user: user,
+        accessToken: "token-123",
+        expiresAt: "2026-12-31T23:59:59Z"
+    )
+
+    static let contact = Contact(
+        id: 202,
+        name: "Bob",
+        username: "bob",
+        email: "bob@example.com",
+        avatarColor: 2
+    )
+
+    static let conversation = Conversation(
+        id: 1,
+        peerId: 202,
+        name: "Bob",
+        preview: "Hello",
+        lastMessageAt: "2026-11-27T12:00:00Z",
+        unreadCount: 3,
+        colorSeed: 2
+    )
+}

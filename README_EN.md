@@ -3,146 +3,110 @@
 
   # XinChat Swift
 
-  A messaging app learning project built with Swift, UIKit, and MVVM.
+  An iOS messaging app built with Swift, SwiftUI, and VIPER architecture.
 
   English · [简体中文](README.md)
 </div>
 
 ## Overview
 
-XinChat is an open-source iOS messaging app under active development. It demonstrates project organization commonly used in production applications: MVVM for screen state, repositories for data-source isolation, dependency injection for module composition, and centralized networking and reusable UI components.
-
-The current version includes account login, a conversation list, chat detail, remote contacts, an add-friend flow, and profile screens. It can be used as a starting point for a UIKit messaging app or as a practical architecture reference.
-
-> If you find this project helpful, consider giving it a Star. Feedback and improvement suggestions are always welcome.
+XinChat is an open-source iOS messaging app structured with enterprise-grade **VIPER + SwiftUI** architecture. Each feature module separates View, Interactor, Presenter, Entity, Router, and Builder behind strict protocols, paired with Domain/Data repository boundaries and a centralized Composition Root (`AppContainer`).
 
 ## 📱 Project View
 
 <table>
   <tr>
-    <td><img src="docs/preview/ChatList.PNG" alt="聊天列表"/></td>
-    <td><img src="docs/preview/Contacts.PNG" alt="联系人"/></td>
-    <td><img src="docs/preview/AddFriend.PNG" alt="添加好友"/></td>
+    <td><img src="docs/preview/ChatList.PNG" alt="Chat List"/></td>
+    <td><img src="docs/preview/Contacts.PNG" alt="Contacts"/></td>
+    <td><img src="docs/preview/AddFriend.PNG" alt="Add Friend"/></td>
   </tr>
 </table>
 
 ## Features
 
-- Three-tab interface: Messages, Contacts, and Profile
-- Username/password login, persisted session state, and logout
-- Realtime conversation refresh, latest-message ordering, persisted unread counts, and tab badges
-- Chat bubbles, history loading, and server-backed message sending
-- Remote contact loading, pull-to-refresh, and error retry
-- Username search and friend-request submission with duplicate prevention
-- Incoming-request inbox, pending count, and accept/reject actions
-- Chat navigation from conversations or contacts with the bottom tab bar hidden
-- Light and dark mode support
-- Centralized theme tokens, a reusable avatar component, and a custom AppBar
+- Three-tab main interface (Messages, Contacts, Profile) with isolated `NavigationStack`s
+- Email verification code login (auto-registration for new emails), password login, password reset, and policy viewer
+- Keychain-backed `SessionManager` for persistent login state and logout
+- Realtime conversation list refresh, unread counters, and tab badges
+- Chat bubbles, history sync, WebSocket message deduplication, and message sending
+- Parallel contacts & friend requests loading, pull-to-refresh, and retry handling
+- Debounced user search and friend request submission with duplicate protection
+- Friend request inbox with pending counter and accept/reject actions
+- Light and dark mode support, plus Debug server environment switcher in Settings
 
 ## Technology
 
 | Category | Technology | Purpose |
 | --- | --- | --- |
-| Language | Swift | Application and UI development |
-| UI | UIKit | Business screens and navigation |
-| Lifecycle | SwiftUI | App entry point and UIKit bridge |
-| Layout | SnapKit 5.7.1 | Programmatic Auto Layout |
-| Networking | Alamofire 5.12.0 | HTTP requests, validation, and decoding |
-| Realtime | URLSessionWebSocketTask | Push events, heartbeat, and reconnection |
-| Secure storage | Keychain Services | Login access token |
-| Architecture | MVVM + Repository | State management and data isolation |
+| Language | Swift | Application logic with Swift Concurrency |
+| UI | SwiftUI | Declarative screens and navigation |
+| State | Observation (`@Observable`) | Reactive Presenter state |
+| Networking | Alamofire 5.12.0 | HTTP requests, validation, and `async/await` decoding |
+| Realtime | URLSessionWebSocketTask | Push events, heartbeat, and exponential backoff reconnect |
+| Secure storage | Keychain Services | Access token storage |
+| Architecture | VIPER + Clean Repository | Strict separation of concerns & testability |
+| Testing | Swift Testing (`XinChatTests`) | Unit tests for Presenters, Interactors, and Repositories |
 | Dependencies | Swift Package Manager | Third-party package management |
 
 ## Architecture
 
-Dependencies point from the presentation layer toward abstractions. View controllers never depend on Alamofire directly:
-
 ```text
-ViewController / Cell
+   View (SwiftUI)
+        │  Intents / State
+        ▼
+    Presenter ──────▶ Router ──▶ Navigator / Builder
         │
         ▼
-    ViewModel
+    Interactor
         │
         ▼
-Repository Protocol
+Repository Protocol (Domain)
         │
         ▼
- NetworkClient Protocol
-        │
-        ▼
-    Alamofire
+  Repository Impl (Data) ──▶ NetworkClient Protocol ──▶ Alamofire
 ```
-
-- `AppContainer` owns shared services and acts as the composition root.
-- `AppRootViewController` switches between Login and the main tab bar based on session state.
-- `ViewController` handles layout, user interaction, and state rendering only.
-- `ViewModel` prepares screen data and converts request progress into UI state.
-- `Repository` isolates remote APIs, local databases, and caches.
-- `NetworkClient` centralizes request construction, status validation, decoding, and error mapping.
-- `AppBarView` centralizes titles, back navigation, trailing actions, and separators for detail screens.
 
 ## Project Structure
 
 ```text
 XinChat/
-├── App/
-│   ├── AppContainer.swift                 # Dependency injection and root composition
-│   ├── AppRootViewController.swift        # Login/main-flow coordination
-│   └── AppSession.swift                   # Current user session
-├── Common/
-│   ├── Theme/AppTheme.swift               # Colors and visual tokens
-│   └── UI/
-│       ├── AppBarView.swift               # Reusable top navigation component
-│       └── AvatarView.swift               # Reusable avatar component
-├── Core/Network/
-│   ├── APIEndpoint.swift                  # Endpoint abstraction and API definitions
-│   ├── NetworkClient.swift                # Alamofire wrapper
-│   └── NetworkError.swift                 # Network error mapping
-├── Core/Realtime/                          # WebSocket connection and events
-├── Core/Security/                          # Keychain token storage
-├── Domain/
-│   ├── Models/                            # Authentication and chat models
-│   └── Repositories/                      # Authentication and chat repositories
-├── Presentation/
-│   ├── Login/                             # Username/password login
-│   ├── Root/                              # Main tab bar and navigation stacks
-│   ├── ConversationList/                  # Conversation list module
-│   ├── Chat/                              # Chat detail module
-│   ├── Contacts/                          # Contacts module
-│   ├── AddFriend/                         # User search and friend requests
-│   ├── FriendRequests/                    # Incoming requests and accept/reject actions
-│   └── Profile/                           # Profile module
-├── ContentView.swift                      # SwiftUI/UIKit bridge
-└── XinChatApp.swift                       # Application entry point
+├── App/                                   # App entry, DI container, and AppRoot VIPER module
+├── Core/
+│   ├── Config/AppEnvironment.swift        # Multi-environment configuration (Dev/Stag/Prod)
+│   ├── Session/                           # KeychainStore & SessionManager
+│   ├── Network/                           # APIEndpoint, AuthAPI, ChatAPI, NetworkClient
+│   ├── Realtime/                          # WebSocket realtime client
+│   ├── Domain/                            # Domain entities & repository protocols
+│   ├── Data/                              # Repository implementations
+│   └── DesignSystem/                      # Theme tokens & reusable SwiftUI components
+└── Features/                              # Feature VIPER modules
+    ├── MainTab/                           # Main TabView & navigation coordinator
+    ├── Auth/                              # Login, PasswordInput, VerifyCodeInput, ResetPassword, Policy
+    ├── Chat/                              # ConversationList, ChatDetail
+    ├── Contacts/                          # ContactsList, AddFriend, FriendRequests
+    └── Profile/                           # Profile & Settings
+XinChatTests/                              # Swift Testing unit test suite
 ```
 
 ## Getting Started
 
-1. Clone the repository:
-
-   ```bash
-   git clone <repository-url>
-   cd XinChat
-   ```
-
-2. Open `XinChat.xcodeproj` in Xcode.
-3. Wait for Swift Package Manager to resolve SnapKit and Alamofire.
-4. Select a simulator or a signed device and run the `XinChat` scheme.
-
-Unsigned command-line build example:
-
 ```bash
+# Build
 xcodebuild \
   -project XinChat.xcodeproj \
   -scheme XinChat \
   -destination 'generic/platform=iOS' \
   CODE_SIGNING_ALLOWED=NO \
   build
+
+# Run unit tests
+xcodebuild \
+  -project XinChat.xcodeproj \
+  -scheme XinChat \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  CODE_SIGNING_ALLOWED=NO \
+  test
 ```
-
-## Contributing
-
-Issues and pull requests are welcome. Please preserve the existing layer boundaries when adding features, and include tests and meaningful comments for important business logic.
 
 ## License
 
