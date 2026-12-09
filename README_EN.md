@@ -3,14 +3,14 @@
 
   # XinChat Swift
 
-  An iOS messaging app built with Swift, SwiftUI, and VIPER architecture.
+  An iOS messaging app built with pure SwiftUI and Clean Architecture + MVVM.
 
   English · [简体中文](README.md)
 </div>
 
 ## Overview
 
-XinChat is an open-source iOS messaging app structured with enterprise-grade **VIPER + SwiftUI** architecture. Each feature module separates View, Interactor, Presenter, Entity, Router, and Builder behind strict protocols, paired with Domain/Data repository boundaries and a centralized Composition Root (`AppContainer`).
+XinChat is an open-source iOS messaging app structured with enterprise-grade **Clean Architecture + MVVM + SwiftUI**. The codebase cleanly separates `Domain` (pure entities, repository/service interfaces, utilities), `Data` (wire DTOs, Alamofire networking, WebSocket client, Keychain/Session storage, repository implementations), and `Presentation` (`DesignSystem` + scene-based `Models`, `ViewModels`, `Views`, `Navigation`), wired together by a factory-based Composition Root (`AppContainer`) with zero `UIKit` dependencies.
 
 ## 📱 Project View
 
@@ -32,60 +32,61 @@ XinChat is an open-source iOS messaging app structured with enterprise-grade **V
 - Parallel contacts & friend requests loading, pull-to-refresh, and retry handling
 - Debounced user search and friend request submission with duplicate protection
 - Friend request inbox with pending counter and accept/reject actions
-- Light and dark mode support, plus Debug server environment switcher in Settings
+- Pure SwiftUI light/dark mode support, plus Debug server environment switcher in Settings
 
 ## Technology
 
 | Category | Technology | Purpose |
 | --- | --- | --- |
 | Language | Swift | Application logic with Swift Concurrency |
-| UI | SwiftUI | Declarative screens and navigation |
-| State | Observation (`@Observable`) | Reactive Presenter state |
-| Networking | Alamofire 5.12.0 | HTTP requests, validation, and `async/await` decoding |
+| UI | SwiftUI | Pure declarative screens, haptics, and navigation |
+| State | Observation (`@Observable`) | Reactive ViewModel state |
+| Networking | Alamofire 5.12.0 | HTTP requests, validation, and DTO `async/await` decoding |
 | Realtime | URLSessionWebSocketTask | Push events, heartbeat, and exponential backoff reconnect |
 | Secure storage | Keychain Services | Access token storage |
-| Architecture | VIPER + Clean Repository | Strict separation of concerns & testability |
-| Testing | Swift Testing (`XinChatTests`) | Unit tests for Presenters, Interactors, and Repositories |
+| Architecture | Clean Architecture + MVVM | Strict Domain / Data / Presentation boundaries & factory DI |
+| Testing | Swift Testing (`XinChatTests`) | Layered unit tests for Domain, Data, and ViewModels |
 | Dependencies | Swift Package Manager | Third-party package management |
 
 ## Architecture
 
 ```text
    View (SwiftUI)
-        │  Intents / State
+        │  Intents / @Observable State
         ▼
-    Presenter ──────▶ Router ──▶ Navigator / Builder
+    ViewModel ──────▶ Router (NavigationStack / Sheet)
         │
         ▼
-    Interactor
-        │
-        ▼
-Repository Protocol (Domain)
-        │
-        ▼
-  Repository Impl (Data) ──▶ NetworkClient Protocol ──▶ Alamofire
+  Domain Interfaces (Repository / Session / Realtime Protocols)
+        ▲
+        │  Implementations & DTO -> Domain Mapping
+   Data Layer (Repositories / Network / Realtime / Storage / DTOs)
 ```
 
 ## Project Structure
 
 ```text
 XinChat/
-├── App/                                   # App entry, DI container, and AppRoot VIPER module
-├── Core/
-│   ├── Config/AppEnvironment.swift        # Multi-environment configuration (Dev/Stag/Prod)
-│   ├── Session/                           # KeychainStore & SessionManager
-│   ├── Network/                           # APIEndpoint, AuthAPI, ChatAPI, NetworkClient
-│   ├── Realtime/                          # WebSocket realtime client
-│   ├── Domain/                            # Domain entities & repository protocols
-│   ├── Data/                              # Repository implementations
-│   └── DesignSystem/                      # Theme tokens & reusable SwiftUI components
-└── Features/                              # Feature VIPER modules
-    ├── MainTab/                           # Main TabView & navigation coordinator
-    ├── Auth/                              # Login, PasswordInput, VerifyCodeInput, ResetPassword, Policy
-    ├── Chat/                              # ConversationList, ChatDetail
-    ├── Contacts/                          # ContactsList, AddFriend, FriendRequests
-    └── Profile/                           # Profile & Settings
-XinChatTests/                              # Swift Testing unit test suite
+├── App/
+│   ├── Config/AppEnvironment.swift          # Multi-environment configuration (Dev/Stag/Prod)
+│   ├── DI/AppContainer.swift                # Composition Root & scene/ViewModel factories
+│   └── XinChatApp.swift                     # SwiftUI @main entry
+├── Domain/                                  # Pure domain layer (zero UI/networking dependencies)
+│   ├── Entities/                            # AuthEntities, ChatEntities
+│   ├── Interfaces/                          # Repository / Session / Realtime protocols
+│   └── Utilities/                           # EmailValidator
+├── Data/                                    # Data implementations
+│   ├── DTOs/                                # AuthDTOs, ChatDTOs (+ domain mapping)
+│   ├── Network/                             # APIEndpoint, AuthAPI, ChatAPI, NetworkClient, NetworkError
+│   ├── Realtime/                            # ChatRealtimeClient
+│   ├── Repositories/                        # AuthRepository, ChatRepository
+│   └── Storage/                             # KeychainStore, SessionManager
+├── Presentation/                            # Presentation layer
+│   ├── DesignSystem/                        # Theme, Components, Extensions
+│   └── Scenes/                              # Root, Auth, MainTab, Chat, Contacts, Profile
+│       └── <Scene>/                         # Models / Navigation / ViewModels / Views
+└── Resources/                               # Assets.xcassets, Info.plist
+XinChatTests/                                # Mirrored unit test suite (Domain / Data / Presentation / Mocks)
 ```
 
 ## Getting Started
@@ -103,8 +104,7 @@ xcodebuild \
 xcodebuild \
   -project XinChat.xcodeproj \
   -scheme XinChat \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-  CODE_SIGNING_ALLOWED=NO \
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' \
   test
 ```
 

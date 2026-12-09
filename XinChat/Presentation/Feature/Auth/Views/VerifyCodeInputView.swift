@@ -1,0 +1,131 @@
+import SwiftUI
+
+/// 输入邮箱验证码页面。
+struct VerifyCodeInputView: View {
+    @State private var viewModel: VerifyCodeInputViewModel
+    @State private var errorFeedbackTrigger = 0
+    @FocusState private var isCodeFocused: Bool
+
+    init(viewModel: @autoclosure @escaping () -> VerifyCodeInputViewModel) {
+        _viewModel = State(initialValue: viewModel())
+    }
+
+    var body: some View {
+        @Bindable var viewModel = viewModel
+
+        VStack(alignment: .leading, spacing: 0) {
+            AuthBackButton {
+                isCodeFocused = false
+                viewModel.didTapBack()
+            }
+
+            Text("输入验证码")
+                .font(.system(size: 28, weight: .bold))
+                .foregroundStyle(AppTheme.primaryText)
+                .padding(.top, 24)
+                .padding(.horizontal, 28)
+
+            Text("验证码已发送至 \(viewModel.email)")
+                .font(.system(size: 14))
+                .foregroundStyle(AppTheme.secondaryText)
+                .padding(.top, 8)
+                .padding(.horizontal, 28)
+
+            ZStack {
+                TextField(
+                    "",
+                    text: Binding(
+                        get: { viewModel.code },
+                        set: { viewModel.didUpdateCode($0) }
+                    )
+                )
+                .keyboardType(.numberPad)
+                .textContentType(.oneTimeCode)
+                .focused($isCodeFocused)
+                .frame(width: 1, height: 1)
+                .opacity(0.01)
+
+                HStack(spacing: 14) {
+                    ForEach(0..<viewModel.codeLength, id: \.self) { index in
+                        codeBox(at: index)
+                    }
+                }
+                .opacity(viewModel.isSubmitting ? 0.5 : 1)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    isCodeFocused = true
+                }
+
+                if viewModel.isSubmitting {
+                    ProgressView()
+                }
+            }
+            .padding(.top, 36)
+            .padding(.horizontal, 28)
+
+            Button {
+                viewModel.didTapResend()
+            } label: {
+                Text(viewModel.canResend ? "重新获取验证码" : "\(viewModel.remainingSeconds)s 后重新获取")
+                    .font(.system(size: 14))
+                    .foregroundStyle(viewModel.canResend ? AppTheme.authLinkBlue : AppTheme.secondaryText)
+            }
+            .disabled(!viewModel.canResend)
+            .padding(.top, 24)
+            .padding(.horizontal, 28)
+
+            Spacer()
+        }
+        .background(AppTheme.authBackground.ignoresSafeArea())
+        .contentShape(Rectangle())
+        .onTapGesture {
+            isCodeFocused = true
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .onAppear {
+            viewModel.onAppear()
+            isCodeFocused = true
+        }
+        .onDisappear {
+            viewModel.onDisappear()
+        }
+        .onChange(of: viewModel.errorMessage) { _, newValue in
+            if newValue != nil {
+                errorFeedbackTrigger += 1
+            }
+        }
+        .sensoryFeedback(.error, trigger: errorFeedbackTrigger)
+        .toast(message: $viewModel.toastMessage)
+        .alert("登录失败", isPresented: $viewModel.errorMessage.isPresent) {
+            Button("知道了", role: .cancel) {
+                if viewModel.shouldRefocusCode {
+                    isCodeFocused = true
+                    viewModel.shouldRefocusCode = false
+                }
+            }
+        } message: {
+            Text(viewModel.errorMessage ?? "")
+        }
+    }
+
+    private func codeBox(at index: Int) -> some View {
+        let digits = Array(viewModel.code)
+        let character = index < digits.count ? String(digits[index]) : ""
+        let isCurrent = index == digits.count && isCodeFocused
+
+        return Text(character)
+            .font(.system(size: 24, weight: .bold))
+            .foregroundStyle(AppTheme.primaryText)
+            .frame(maxWidth: .infinity)
+            .frame(height: 52)
+            .background(isCurrent ? AppTheme.surface : AppTheme.secondarySurface)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(
+                        isCurrent ? AppTheme.authUnderlineFocused : AppTheme.authBorder,
+                        lineWidth: 1.5
+                    )
+            )
+    }
+}
