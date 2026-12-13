@@ -28,3 +28,7 @@ Carthage/Build/
 
 # Logs
 *.log
+
+
+buildServer.json
+.workbuddy-ai/*

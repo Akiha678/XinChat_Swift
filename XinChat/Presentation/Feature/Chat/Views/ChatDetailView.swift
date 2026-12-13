@@ -78,12 +78,15 @@ struct ChatDetailView: View {
                     viewModel.didTapSend()
                 }
 
-            Button("发送") {
+            AppButton(
+                "发送",
+                variant: .link,
+                size: .inline,
+                fontSize: 16,
+                isEnabled: viewModel.canSend
+            ) {
                 viewModel.didTapSend()
             }
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(viewModel.canSend ? AppTheme.tint : AppTheme.tertiaryText)
-            .disabled(!viewModel.canSend)
             .frame(width: 46)
         }
         .padding(.horizontal, 12)

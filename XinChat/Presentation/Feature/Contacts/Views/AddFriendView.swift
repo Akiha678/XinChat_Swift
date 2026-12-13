@@ -35,13 +35,15 @@ struct AddFriendView: View {
                 }
 
                 if !viewModel.query.isEmpty {
-                    Button {
+                    AppIconButton(
+                        systemName: "xmark.circle.fill",
+                        accessibilityLabel: "清空搜索",
+                        size: 24,
+                        iconSize: 16,
+                        style: .tertiary
+                    ) {
                         viewModel.didUpdateQuery("")
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(AppTheme.tertiaryText)
                     }
-                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 12)

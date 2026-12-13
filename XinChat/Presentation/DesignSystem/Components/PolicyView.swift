@@ -14,11 +14,9 @@ struct PolicyView: View {
 
                 HStack {
                     Spacer()
-                    Button("完成") {
+                    AppButton("完成", variant: .link, size: .inline, fontSize: 16) {
                         dismiss()
                     }
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(AppTheme.tint)
                 }
                 .padding(.horizontal, 16)
             }

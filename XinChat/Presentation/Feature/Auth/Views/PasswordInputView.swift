@@ -14,10 +14,12 @@ struct PasswordInputView: View {
         @Bindable var viewModel = viewModel
 
         VStack(alignment: .leading, spacing: 0) {
-            AuthBackButton {
+            AppIconButton(systemName: "chevron.left", accessibilityLabel: "返回", size: 36, iconSize: 20, weight: .semibold) {
                 isPasswordFocused = false
                 viewModel.didTapBack()
             }
+            .padding(.top, 12)
+            .padding(.leading, 18)
 
             Text("输入密码")
                 .font(.system(size: 28, weight: .bold))
@@ -31,12 +33,10 @@ struct PasswordInputView: View {
                     .foregroundStyle(AppTheme.secondaryText)
                     .lineLimit(1)
 
-                Button("切换账号") {
+                AppButton("切换账号", variant: .link, size: .inline) {
                     isPasswordFocused = false
                     viewModel.didTapBack()
                 }
-                .font(.system(size: 14))
-                .foregroundStyle(AppTheme.authLinkBlue)
             }
             .padding(.top, 8)
             .padding(.horizontal, 28)
@@ -55,10 +55,12 @@ struct PasswordInputView: View {
             .padding(.top, 32)
             .padding(.horizontal, 28)
 
-            AuthPrimaryButton(
-                title: "登录",
-                isEnabled: viewModel.isLoginEnabled,
-                isLoading: viewModel.isLoading
+            AppButton(
+                "登录",
+                variant: .monochrome,
+                size: .large,
+                isLoading: viewModel.isLoading,
+                isEnabled: viewModel.isLoginEnabled
             ) {
                 isPasswordFocused = false
                 viewModel.didTapLogin()
@@ -67,7 +69,7 @@ struct PasswordInputView: View {
             .padding(.horizontal, 28)
 
             HStack {
-                Button("验证码登录") {
+                AppButton("验证码登录", variant: .mutedLink, size: .inline) {
                     isPasswordFocused = false
                     viewModel.didTapSwitchToVerifyCode()
                 }
@@ -75,8 +77,6 @@ struct PasswordInputView: View {
                 Spacer()
 
             }
-            .font(.system(size: 14))
-            .foregroundStyle(AppTheme.secondaryText)
             .padding(.top, 18)
             .padding(.horizontal, 28)
 

@@ -34,27 +34,28 @@ struct UnderlineTextFieldView: View {
                     .frame(height: 44)
 
                 if isFocused.wrappedValue && !text.isEmpty {
-                    Button {
+                    AppIconButton(
+                        systemName: "xmark.circle.fill",
+                        accessibilityLabel: "清空输入",
+                        size: 24,
+                        iconSize: 16,
+                        weight: .medium,
+                        style: .tertiary
+                    ) {
                         text = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(AppTheme.tertiaryText)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("清空输入")
                 }
 
                 if isSecure {
-                    Button {
+                    AppIconButton(
+                        systemName: isPasswordVisible ? "eye" : "eye.slash",
+                        accessibilityLabel: isPasswordVisible ? "隐藏密码" : "显示密码",
+                        size: 24,
+                        iconSize: 18,
+                        style: .secondary
+                    ) {
                         isPasswordVisible.toggle()
-                    } label: {
-                        Image(systemName: isPasswordVisible ? "eye" : "eye.slash")
-                            .font(.system(size: 18))
-                            .foregroundStyle(AppTheme.secondaryText)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isPasswordVisible ? "隐藏密码" : "显示密码")
                 }
             }
 

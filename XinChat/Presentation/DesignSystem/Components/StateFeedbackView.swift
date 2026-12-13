@@ -15,9 +15,7 @@ struct StateFeedbackView: View {
                 .padding(.horizontal, 36)
 
             if let actionTitle, let onAction {
-                Button(actionTitle, action: onAction)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(AppTheme.tint)
+                AppButton(actionTitle, variant: .link, size: .inline, fontSize: 15, action: onAction)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

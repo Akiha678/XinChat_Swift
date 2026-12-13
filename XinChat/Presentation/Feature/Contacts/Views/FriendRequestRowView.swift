@@ -25,23 +25,23 @@ struct FriendRequestRowView: View {
             Spacer(minLength: 10)
 
             HStack(spacing: 8) {
-                Button("拒绝", action: onReject)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Color.red)
-                    .frame(width: 54, height: 34)
-                    .background(AppTheme.secondarySurface)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .disabled(item.isProcessing)
-                    .opacity(item.isProcessing ? 0.5 : 1)
+                AppButton(
+                    "拒绝",
+                    variant: .destructive,
+                    size: .medium,
+                    width: 54,
+                    isEnabled: !item.isProcessing,
+                    action: onReject
+                )
 
-                Button("接受", action: onAccept)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(.white)
-                    .frame(width: 54, height: 34)
-                    .background(AppTheme.tint)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .disabled(item.isProcessing)
-                    .opacity(item.isProcessing ? 0.5 : 1)
+                AppButton(
+                    "接受",
+                    variant: .primary,
+                    size: .medium,
+                    width: 54,
+                    isEnabled: !item.isProcessing,
+                    action: onAccept
+                )
             }
         }
         .padding(.horizontal, 16)

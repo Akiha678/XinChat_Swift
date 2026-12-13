@@ -9,14 +9,15 @@ struct AppBarView: View {
         VStack(spacing: 0) {
             ZStack {
                 HStack {
-                    Button(action: onBackTapped) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(AppTheme.tint)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("返回")
+                    AppIconButton(
+                        systemName: "chevron.left",
+                        accessibilityLabel: "返回",
+                        size: 44,
+                        iconSize: 17,
+                        weight: .semibold,
+                        style: .brand,
+                        action: onBackTapped
+                    )
 
                     Spacer()
                 }

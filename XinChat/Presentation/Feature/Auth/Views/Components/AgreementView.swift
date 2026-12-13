@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 用户协议与隐私政策勾选组件，支持独立点击协议链接与未勾选抖动提示。
-struct AgreementCheckboxView: View {
+struct AgreementView: View {
     @Binding var isChecked: Bool
     let shakeTrigger: Int
     let onUserAgreementTapped: () -> Void
@@ -9,16 +9,16 @@ struct AgreementCheckboxView: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Button {
+            AppIconButton(
+                systemName: isChecked ? "checkmark.circle.fill" : "circle",
+                accessibilityLabel: isChecked ? "已同意用户协议与隐私政策" : "同意用户协议与隐私政策",
+                size: 24,
+                iconSize: 17,
+                weight: .semibold,
+                style: isChecked ? .primary : .tertiary
+            ) {
                 isChecked.toggle()
-            } label: {
-                Image(systemName: isChecked ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(isChecked ? AppTheme.primaryText : AppTheme.authDisabledButtonText)
-                    .frame(width: 24, height: 24)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(isChecked ? "已同意用户协议与隐私政策" : "同意用户协议与隐私政策")
             .sensoryFeedback(.impact(weight: .light), trigger: isChecked)
 
             Text(attributedAgreementText)

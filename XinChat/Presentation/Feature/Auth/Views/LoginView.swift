@@ -15,18 +15,12 @@ struct LoginView: View {
         @Bindable var viewModel = viewModel
 
         VStack(alignment: .leading, spacing: 0) {
-            Button {
+            AppIconButton(systemName: "xmark", accessibilityLabel: "关闭", size: 36, iconSize: 20) {
                 isEmailFocused = false
                 viewModel.didTapClose()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 20, weight: .regular))
-                    .foregroundStyle(AppTheme.primaryText)
-                    .frame(width: 36, height: 36)
             }
             .padding(.top, 12)
             .padding(.leading, 18)
-            .accessibilityLabel("关闭")
 
             Text(viewModel.mode.title)
                 .font(.system(size: 28, weight: .bold))
@@ -49,10 +43,12 @@ struct LoginView: View {
             .padding(.top, 36)
             .padding(.horizontal, 28)
 
-            AuthPrimaryButton(
-                title: viewModel.mode.primaryButtonTitle,
-                isEnabled: viewModel.isPrimaryActionEnabled,
-                isLoading: viewModel.isLoading
+            AppButton(
+                viewModel.mode.primaryButtonTitle,
+                variant: .monochrome,
+                size: .large,
+                isLoading: viewModel.isLoading,
+                isEnabled: viewModel.isPrimaryActionEnabled
             ) {
                 isEmailFocused = false
                 viewModel.didTapPrimaryAction()
@@ -61,39 +57,33 @@ struct LoginView: View {
             .padding(.horizontal, 28)
 
             HStack {
-                Button(viewModel.mode.switchModeTitle) {
+                AppButton(
+                    viewModel.mode.switchModeTitle,
+                    variant: .mutedLink,
+                    size: .inline
+                ) {
                     viewModel.didTapToggleMode()
                 }
                 .sensoryFeedback(.impact(weight: .light), trigger: viewModel.mode)
 
                 Spacer()
 
-//                Button("账号找回") {
-//                    isEmailFocused = false
-//                    viewModel.didTapFindAccount()
-//                }
             }
-            .font(.system(size: 14))
-            .foregroundStyle(AppTheme.secondaryText)
             .padding(.top, 18)
             .padding(.horizontal, 28)
 
             Spacer()
 
             VStack(spacing: 20) {
-                AgreementCheckboxView(
+                AgreementView(
                     isChecked: $viewModel.isAgreementChecked,
                     shakeTrigger: viewModel.agreementShakeTrigger,
                     onUserAgreementTapped: viewModel.didTapUserAgreement,
                     onPrivacyPolicyTapped: viewModel.didTapPrivacyPolicy
                 )
                 .padding(.horizontal, 20)
-
-                ThirdPartyLoginView(
-                    onAppleLoginTapped: viewModel.didTapAppleLogin,
-                    onWechatLoginTapped: viewModel.didTapWechatLogin
-                )
-                .padding(.horizontal, 28)
+                
+                // 第三方登录暂时不需要
                 
                 // 本人已删除BrandFooterView
             }

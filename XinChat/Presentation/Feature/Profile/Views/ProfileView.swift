@@ -17,12 +17,11 @@ struct ProfileView: View {
 
                 VStack(spacing: 0) {
                     ForEach(Array(viewModel.menuItems.enumerated()), id: \.element.id) { index, item in
-                        Button {
+                        AppRowButton {
                             viewModel.didTapMenuItem(item)
                         } label: {
                             menuRow(item: item)
                         }
-                        .buttonStyle(.plain)
 
                         if index < viewModel.menuItems.count - 1 {
                             Divider()
@@ -33,18 +32,9 @@ struct ProfileView: View {
                 .background(AppTheme.surface)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
-                Button {
+                AppButton("退出登录", variant: .destructive, size: .large) {
                     viewModel.didTapLogout()
-                } label: {
-                    Text("退出登录")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(Color.red)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .background(AppTheme.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
-                .buttonStyle(.plain)
             }
             .padding(.horizontal, 16)
             .padding(.top, 18)

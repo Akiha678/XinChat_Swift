@@ -28,7 +28,7 @@ struct ContactsListView: View {
             case let .loaded(contacts, pendingRequestCount):
                 List {
                     Section {
-                        Button {
+                        AppRowButton {
                             viewModel.didTapFriendRequests()
                         } label: {
                             HStack(spacing: 12) {
@@ -55,17 +55,15 @@ struct ContactsListView: View {
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
                     }
 
                     Section {
                         ForEach(contacts) { contact in
-                            Button {
+                            AppRowButton {
                                 viewModel.didSelectContact(id: contact.id)
                             } label: {
                                 ContactRowView(item: contact)
                             }
-                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -78,12 +76,15 @@ struct ContactsListView: View {
         .navigationTitle("联系人")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
+                AppIconButton(
+                    systemName: "person.badge.plus",
+                    accessibilityLabel: "添加好友",
+                    size: 32,
+                    iconSize: 17,
+                    style: .brand
+                ) {
                     viewModel.didTapAddFriend()
-                } label: {
-                    Image(systemName: "person.badge.plus")
                 }
-                .accessibilityLabel("添加好友")
             }
         }
         .onAppear {

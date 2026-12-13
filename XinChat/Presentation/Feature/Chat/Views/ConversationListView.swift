@@ -12,12 +12,11 @@ struct ConversationListView: View {
         @Bindable var viewModel = viewModel
 
         List(viewModel.items) { item in
-            Button {
+            AppRowButton {
                 viewModel.didSelectConversation(id: item.id)
             } label: {
                 ConversationRowView(item: item)
             }
-            .buttonStyle(.plain)
             .listRowInsets(EdgeInsets())
             .listRowSeparator(.hidden)
         }
@@ -29,12 +28,15 @@ struct ConversationListView: View {
         .navigationTitle("消息")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
+                AppIconButton(
+                    systemName: "square.and.pencil",
+                    accessibilityLabel: "发起聊天",
+                    size: 32,
+                    iconSize: 17,
+                    style: .brand
+                ) {
                     viewModel.didTapCompose()
-                } label: {
-                    Image(systemName: "square.and.pencil")
                 }
-                .accessibilityLabel("发起聊天")
             }
         }
         .onAppear {

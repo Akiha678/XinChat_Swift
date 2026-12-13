@@ -34,7 +34,7 @@ struct ProfileSettingsSheetView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("完成", action: onDismiss)
+                    AppButton("完成", variant: .link, size: .inline, fontSize: 16, action: onDismiss)
                 }
             }
         }

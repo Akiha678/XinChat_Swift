@@ -14,10 +14,12 @@ struct VerifyCodeInputView: View {
         @Bindable var viewModel = viewModel
 
         VStack(alignment: .leading, spacing: 0) {
-            AuthBackButton {
+            AppIconButton(systemName: "chevron.left", accessibilityLabel: "返回", size: 36, iconSize: 20, weight: .semibold) {
                 isCodeFocused = false
                 viewModel.didTapBack()
             }
+            .padding(.top, 12)
+            .padding(.leading, 18)
 
             Text("输入验证码")
                 .font(.system(size: 28, weight: .bold))
@@ -63,14 +65,14 @@ struct VerifyCodeInputView: View {
             .padding(.top, 36)
             .padding(.horizontal, 28)
 
-            Button {
+            AppButton(
+                viewModel.canResend ? "重新获取验证码" : "\(viewModel.remainingSeconds)s 后重新获取",
+                variant: .link,
+                size: .inline,
+                isEnabled: viewModel.canResend
+            ) {
                 viewModel.didTapResend()
-            } label: {
-                Text(viewModel.canResend ? "重新获取验证码" : "\(viewModel.remainingSeconds)s 后重新获取")
-                    .font(.system(size: 14))
-                    .foregroundStyle(viewModel.canResend ? AppTheme.authLinkBlue : AppTheme.secondaryText)
             }
-            .disabled(!viewModel.canResend)
             .padding(.top, 24)
             .padding(.horizontal, 28)
 
