@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// 主导航容器 ViewModel，负责全局未读消息角标同步与实时事件监听。
+/// 主导航容器 ViewModel
 @Observable
 final class MainTabViewModel {
     private let repository: ChatRepositoryProtocol

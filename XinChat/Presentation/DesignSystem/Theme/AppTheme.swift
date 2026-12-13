@@ -28,4 +28,8 @@ enum AppTheme {
     static let authUnderlineNormal = Color(.authUnderlineNormal)
     static let authUnderlineFocused = Color(.authUnderlineFocused)
     static let authLinkBlue = Color(red: 0.18, green: 0.46, blue: 0.88)
+
+    // 对话框视觉令牌（对齐 miuix：浅色白底/浅灰按钮，深色 #242424/#434343）
+    static let dialogBackground = Color(.appDialogBackground)
+    static let dialogButton = Color(.appDialogButton)
 }

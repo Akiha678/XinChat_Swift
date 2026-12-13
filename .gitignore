@@ -32,3 +32,4 @@ Carthage/Build/
 
 buildServer.json
 .workbuddy-ai/*
+.vscode/*

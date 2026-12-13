@@ -43,14 +43,17 @@ struct ProfileView: View {
         .background(AppTheme.background.ignoresSafeArea())
         .navigationTitle("我的")
         .toast(message: $viewModel.toastMessage)
-        .alert("退出登录", isPresented: $viewModel.isLogoutConfirmationPresented) {
-            Button("取消", role: .cancel) {}
-            Button("退出", role: .destructive) {
-                viewModel.didConfirmLogout()
-            }
-        } message: {
-            Text("确定要退出当前账号吗？")
-        }
+        .appDialog(
+            isPresented: $viewModel.isLogoutConfirmationPresented,
+            title: "退出登录",
+            summary: "确定要退出当前账号吗？",
+            actions: [
+                .init("取消", role: .cancel) {},
+                .init("退出", role: .destructive) {
+                    viewModel.didConfirmLogout()
+                }
+            ]
+        )
     }
 
     private var profileCard: some View {

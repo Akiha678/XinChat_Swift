@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 应用主导航容器，为消息、联系人和个人中心分别维护独立导航栈。
+/// 应用主导航容器
 struct MainTabView: View {
     @State private var viewModel: MainTabViewModel
     @State private var router = MainTabRouter()
