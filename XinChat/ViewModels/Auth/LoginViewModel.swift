@@ -58,11 +58,8 @@ final class LoginViewModel {
             return
         }
 
-        if mode == .verificationCode && !isAgreementChecked {
-            agreementShakeTrigger += 1
-            toastMessage = "请先阅读并同意用户协议和隐私政策"
-            return
-        }
+        // 验证码登录与密码登录共用同一协议前置校验，未勾选时不得进入任何后续登录步骤
+        guard ensureAgreementAccepted() else { return }
 
         switch mode {
         case .verificationCode:
@@ -76,6 +73,7 @@ final class LoginViewModel {
     }
 
     func sendVerificationCode(email: String) async {
+        guard ensureAgreementAccepted() else { return }
         guard !isLoading else { return }
         isLoading = true
         defer { isLoading = false }
@@ -90,5 +88,13 @@ final class LoginViewModel {
         } catch {
             alertMessage = error.userMessage
         }
+    }
+
+    /// 校验协议勾选状态：未勾选时触发抖动与提示，避免绕过入口直接调用登录方法。
+    private func ensureAgreementAccepted() -> Bool {
+        guard !isAgreementChecked else { return true }
+        agreementShakeTrigger += 1
+        toastMessage = "请先阅读并同意用户协议和隐私政策"
+        return false
     }
 }
