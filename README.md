@@ -3,14 +3,16 @@
 
   # XinChat Swift
 
-  一个使用纯 SwiftUI 与 Clean Architecture + MVVM 架构构建的 iOS 即时通讯应用项目。
+  一个使用纯 SwiftUI 与简单 MVVM 架构构建的 iOS 即时通讯应用项目。
 
   [English](README_EN.md) · 简体中文
 </div>
 
 ## 项目简介
 
-XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用企业主流的 **Clean Architecture + MVVM + SwiftUI** 分层架构：以 `Domain`（纯领域实体与接口协议）/ `Data`（DTO 映射、网络、WebSocket 与本地安全存储）/ `Presentation`（`DesignSystem` + 各业务模块 `Models` / `ViewModels` / `Views` / `Navigation`）严格解耦，并通过 Composition Root（`AppContainer`）完成场景装配与依赖注入，零 `UIKit` 依赖。
+XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量、直观的 **简单 MVVM + SwiftUI** 架构：`Models`（纯数据模型）/ `Services`（接口、DTO 映射、网络、WebSocket 与本地安全存储）/ `ViewModels`（页面状态与业务逻辑）/ `Views`（SwiftUI 界面与 `DesignSystem` 组件）各司其职，通过 `AppContainer` 统一创建服务并注入 ViewModel，零 `UIKit` 依赖。
+
+> 不强制拆分 Domain / Data / Presentation 三层，DTO 直接与对应 Service 放在同一文件内完成模型映射，适合中小型项目快速上手与迭代。
 
 当前版本提供邮箱验证码/密码登录、账号找回、协议查看、消息列表、单聊详情、远端联系人、添加好友、好友申请收件箱以及个人中心设置等完整业务模块。
 
@@ -46,8 +48,8 @@ XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用企业�
 | 网络 | Alamofire 5.12.2 | HTTP 请求、校验与 DTO `async/await` 解码 |
 | 实时通信 | URLSessionWebSocketTask | 消息推送、心跳与指数退避重连 |
 | 安全存储 | Keychain Services | 登录访问令牌安全存储 |
-| 架构 | Clean Architecture + MVVM | Domain / Data / Presentation 严格分层与工厂式 DI |
-| 测试 | Swift Testing (`XinChatTests`) | 分层单元测试覆盖 Domain / Data / ViewModels |
+| 架构 | 简单 MVVM | Model / Service / ViewModel / View 四层轻量划分，DTO 随 Service 维护 |
+| 测试 | Swift Testing (`XinChatTests`) | 单元测试覆盖 Services / Utils / ViewModels |
 | 依赖管理 | Swift Package Manager | 第三方依赖集成 |
 
 ## 架构设计
@@ -59,10 +61,10 @@ XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用企业�
     ViewModel ──────▶ Router (NavigationStack / Sheet)
         │
         ▼
-  Domain Interfaces (Repository / Session / Realtime Protocols)
+  Service Protocol (Auth / Chat / Session / Realtime)
         ▲
-        │  实现 & DTO -> Domain Entity 映射
-   Data Layer (Repositories / Network / Realtime / Storage / DTOs)
+        │  实现 & DTO -> Model 映射
+  Service (Service + API + NetworkClient + Realtime + Keychain/Session)
 ```
 
 ## 项目目录
@@ -70,25 +72,38 @@ XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用企业�
 ```text
 XinChat/
 ├── App/
-│   ├── Config/AppEnvironment.swift          # 多环境配置 (Dev/Stag/Prod)
-│   ├── DI/AppContainer.swift                # 组合根与场景装配工厂
+│   ├── AppEnvironment.swift                 # 多环境配置 (Dev/Stag/Prod，读取 Config/Info-*.plist)
+│   ├── AppContainer.swift                   # 组合根：创建 Service 与 ViewModel 工厂
 │   └── XinChatApp.swift                     # SwiftUI @main 入口
-├── Domain/                                  # 纯领域层（零 UI/网络实现依赖）
-│   ├── Entities/                            # AuthEntities, ChatEntities
-│   ├── Interfaces/                          # Repository / Session / Realtime 协议
-│   └── Utils/                               # EmailValidator, TimeParser
-├── Data/                                    # 数据实现层
-│   ├── DTOs/                                # AuthDTOs, ChatDTOs（含领域映射）
-│   ├── Network/                             # APIEndpoint, AuthAPI, ChatAPI, NetworkClient, NetworkError
-│   ├── Realtime/                            # ChatRealtimeClient
-│   ├── Repositories/                        # AuthRepository, ChatRepository
-│   └── Storage/                             # KeychainStore, SessionManager
-├── Presentation/                            # 表现层
-│   ├── DesignSystem/                        # Theme, Components, Extensions
-│   └── Feature/                             # Root, Auth, MainTab, Chat, Contacts, Profile
-│       └── <Feature>/                       # Models / Navigation / ViewModels / Views
-└── Resources/                               # Assets.xcassets, Info.plist
-XinChatTests/                                # 镜像分层的单元测试套件 (Domain / Data / Presentation / Mocks)
+├── Models/                                  # 纯数据模型 (struct / enum)
+│   ├── AuthModels.swift                     # 登录模式、登录用户与会话
+│   ├── ChatModels.swift                     # 联系人、好友申请、会话、消息及展示模型
+│   ├── ContactsModels.swift                 # 联系人/好友申请页面模型
+│   ├── ProfileModels.swift                  # 个人中心模型
+│   └── PolicyType.swift                     # 协议类型
+├── Services/                                # 网络、实时通信与本地存储
+│   ├── APIEndpoint.swift                    # 接口路径枚举
+│   ├── AuthAPI.swift / ChatAPI.swift / UserAPI.swift
+│   ├── APIResponse.swift                    # NetworkResponse / PageData / MsgResponse 等通用响应
+│   ├── NetworkClient.swift / NetworkError.swift
+│   ├── AuthService.swift                    # 含私有 DTO 与 toModel() 映射
+│   ├── ChatService.swift                    # 含联系人/消息 DTO 与 toModel() 映射
+│   ├── ChatRealtimeClient.swift             # WebSocket 推送、心跳与重连
+│   ├── KeychainStore.swift
+│   ├── SessionManager.swift                 # 登录态持久化
+│   └── *Protocol.swift                      # Service / Session / Realtime 协议
+├── ViewModels/                              # 页面状态与业务逻辑 (@Observable)
+│   ├── AppRootViewModel.swift / MainTabViewModel.swift
+│   └── Auth/ · Chat/ · Contacts/ · Profile/
+├── Views/                                   # SwiftUI 视图
+│   ├── AppRootView.swift
+│   ├── Auth/ · MainTab/ · Chat/ · Contacts/ · Profile/
+│   └── DesignSystem/                        # Theme, Components, Extensions
+├── Utils/                                   # EmailValidator, TimeParser, CountdownTimer,
+│                                            # LoadState, BadgeFormatter, 错误文案等
+└── Resources/                               # Assets.xcassets
+Config/                                      # Info-Debug.plist / Info-Release.plist（按构建配置区分）
+XinChatTests/                                # 单元测试套件 (Services / Utils / ViewModels / Mocks)
 ```
 
 ## 运行与测试

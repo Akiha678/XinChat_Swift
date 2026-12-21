@@ -3,14 +3,16 @@
 
   # XinChat Swift
 
-  An iOS messaging app built with pure SwiftUI and Clean Architecture + MVVM.
+  An iOS messaging app built with pure SwiftUI and a simple MVVM architecture.
 
   English · [简体中文](README.md)
 </div>
 
 ## Overview
 
-XinChat is an open-source iOS messaging app structured with enterprise-grade **Clean Architecture + MVVM + SwiftUI**. The codebase cleanly separates `Domain` (pure entities, repository/service interfaces, utilities), `Data` (wire DTOs, Alamofire networking, WebSocket client, Keychain/Session storage, repository implementations), and `Presentation` (`DesignSystem` + scene-based `Models`, `ViewModels`, `Views`, `Navigation`), wired together by a factory-based Composition Root (`AppContainer`) with zero `UIKit` dependencies.
+XinChat is an open-source iOS messaging app built with a lightweight, approachable **simple MVVM + SwiftUI** architecture: `Models` (plain data models), `Services` (API definitions, DTO-to-model mapping, networking, WebSocket, and secure local storage), `ViewModels` (screen state and business logic), and `Views` (SwiftUI screens and `DesignSystem` components). `AppContainer` creates the services and injects them into ViewModels, with zero `UIKit` dependencies.
+
+> There is no forced split into Domain / Data / Presentation layers. DTOs live alongside their Service and map directly to Models, keeping the codebase easy to learn and iterate on for small-to-medium projects.
 
 ## 📱 Project View
 
@@ -44,8 +46,8 @@ XinChat is an open-source iOS messaging app structured with enterprise-grade **C
 | Networking | Alamofire 5.12.2 | HTTP requests, validation, and DTO `async/await` decoding |
 | Realtime | URLSessionWebSocketTask | Push events, heartbeat, and exponential backoff reconnect |
 | Secure storage | Keychain Services | Access token storage |
-| Architecture | Clean Architecture + MVVM | Strict Domain / Data / Presentation boundaries & factory DI |
-| Testing | Swift Testing (`XinChatTests`) | Layered unit tests for Domain, Data, and ViewModels |
+| Architecture | Simple MVVM | Lightweight Model / Service / ViewModel / View split; DTOs live with their Service |
+| Testing | Swift Testing (`XinChatTests`) | Unit tests for Services, Utils, and ViewModels |
 | Dependencies | Swift Package Manager | Third-party package management |
 
 ## Architecture
@@ -57,10 +59,10 @@ XinChat is an open-source iOS messaging app structured with enterprise-grade **C
     ViewModel ──────▶ Router (NavigationStack / Sheet)
         │
         ▼
-  Domain Interfaces (Repository / Session / Realtime Protocols)
+  Service Protocol (Auth / Chat / Session / Realtime)
         ▲
-        │  Implementations & DTO -> Domain Mapping
-   Data Layer (Repositories / Network / Realtime / Storage / DTOs)
+        │  Implementations & DTO -> Model Mapping
+  Services (Service + API + NetworkClient + Realtime + Keychain/Session)
 ```
 
 ## Project Structure
@@ -68,25 +70,38 @@ XinChat is an open-source iOS messaging app structured with enterprise-grade **C
 ```text
 XinChat/
 ├── App/
-│   ├── Config/AppEnvironment.swift          # Multi-environment configuration (Dev/Stag/Prod)
-│   ├── DI/AppContainer.swift                # Composition Root & scene/ViewModel factories
+│   ├── AppEnvironment.swift                 # Multi-environment config (Dev/Stag/Prod via Config/Info-*.plist)
+│   ├── AppContainer.swift                   # Composition root: creates Services & ViewModel factories
 │   └── XinChatApp.swift                     # SwiftUI @main entry
-├── Domain/                                  # Pure domain layer (zero UI/networking dependencies)
-│   ├── Entities/                            # AuthEntities, ChatEntities
-│   ├── Interfaces/                          # Repository / Session / Realtime protocols
-│   └── Utils/                               # EmailValidator, TimeParser
-├── Data/                                    # Data implementations
-│   ├── DTOs/                                # AuthDTOs, ChatDTOs (+ domain mapping)
-│   ├── Network/                             # APIEndpoint, AuthAPI, ChatAPI, NetworkClient, NetworkError
-│   ├── Realtime/                            # ChatRealtimeClient
-│   ├── Repositories/                        # AuthRepository, ChatRepository
-│   └── Storage/                             # KeychainStore, SessionManager
-├── Presentation/                            # Presentation layer
-│   ├── DesignSystem/                        # Theme, Components, Extensions
-│   └── Feature/                             # Root, Auth, MainTab, Chat, Contacts, Profile
-│       └── <Feature>/                       # Models / Navigation / ViewModels / Views
-└── Resources/                               # Assets.xcassets, Info.plist
-XinChatTests/                                # Mirrored unit test suite (Domain / Data / Presentation / Mocks)
+├── Models/                                  # Plain data models (struct / enum)
+│   ├── AuthModels.swift                     # Login mode, authenticated user & session
+│   ├── ChatModels.swift                     # Contact, friend request, conversation, message & display models
+│   ├── ContactsModels.swift                 # Contacts / friend request screen models
+│   ├── ProfileModels.swift                  # Profile screen models
+│   └── PolicyType.swift                     # Policy documents
+├── Services/                                # Networking, realtime, and local storage
+│   ├── APIEndpoint.swift                    # Endpoint definitions
+│   ├── AuthAPI.swift / ChatAPI.swift / UserAPI.swift
+│   ├── APIResponse.swift                    # Shared NetworkResponse / PageData / MsgResponse types
+│   ├── NetworkClient.swift / NetworkError.swift
+│   ├── AuthService.swift                    # Private DTOs + toModel() mapping
+│   ├── ChatService.swift                    # Contacts/messages DTOs + toModel() mapping
+│   ├── ChatRealtimeClient.swift             # WebSocket push, heartbeat, and reconnect
+│   ├── KeychainStore.swift
+│   ├── SessionManager.swift                 # Persistent session state
+│   └── *Protocol.swift                      # Service / Session / Realtime protocols
+├── ViewModels/                              # Screen state & logic (@Observable)
+│   ├── AppRootViewModel.swift / MainTabViewModel.swift
+│   └── Auth/ · Chat/ · Contacts/ · Profile/
+├── Views/                                   # SwiftUI views
+│   ├── AppRootView.swift
+│   ├── Auth/ · MainTab/ · Chat/ · Contacts/ · Profile/
+│   └── DesignSystem/                        # Theme, Components, Extensions
+├── Utils/                                   # EmailValidator, TimeParser, CountdownTimer,
+│                                            # LoadState, BadgeFormatter, error messaging, etc.
+└── Resources/                               # Assets.xcassets
+Config/                                      # Info-Debug.plist / Info-Release.plist (per build configuration)
+XinChatTests/                                # Unit test suite (Services / Utils / ViewModels / Mocks)
 ```
 
 ## Getting Started

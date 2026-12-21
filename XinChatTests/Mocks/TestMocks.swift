@@ -43,7 +43,7 @@ final class MockNetworkClient: NetworkClientProtocol {
     }
 }
 
-final class MockAuthRepository: AuthRepositoryProtocol {
+final class MockAuthService: AuthServiceProtocol {
     var loginResult: Result<AuthenticatedSession, Error> = .failure(NetworkError.invalidResponse)
     var sendEmailCodeResult: Result<String, Error> = .success("验证码已发送")
     var loginByEmailResult: Result<AuthenticatedSession, Error> = .failure(NetworkError.invalidResponse)
@@ -82,7 +82,7 @@ final class MockAuthRepository: AuthRepositoryProtocol {
     }
 }
 
-final class MockChatRepository: ChatRepositoryProtocol, ContactsRepositoryProtocol {
+final class MockChatService: ChatServiceProtocol {
     var contactsResult: Result<[Contact], Error> = .success([])
     var candidatesResult: Result<[Contact], Error> = .success([])
     var sendFriendRequestResult: Result<FriendRequestReceipt, Error> = .success(FriendRequestReceipt(id: 1))

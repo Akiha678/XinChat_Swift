@@ -1,6 +1,6 @@
 # XinChat Swift 接口文档
 
-本文档是 XinChat iOS 客户端（`XinChat_Swift`）的接口契约说明，与服务端 `XinChat_SpringBoot/docs/API.md` 及客户端 `Data/Network`、`Data/DTOs`、`Data/Repositories` 实现保持同步。
+本文档是 XinChat iOS 客户端（`XinChat_Swift`）的接口契约说明，与服务端 `XinChat_SpringBoot/docs/API.md` 及客户端 `Services` 目录（`AuthService` / `ChatService` / `UserAPI` / `NetworkClient` 及其内部 DTO）实现保持同步。
 
 - 最后同步：2026-12-20
 - 服务端默认端口：`8080`
@@ -37,7 +37,7 @@
 
 ### 1.3 响应结构
 
-服务端存在两种响应形态，客户端在 Repository 层统一收敛：
+服务端存在两种响应形态，客户端在 Service 层统一收敛：
 
 **A. 裸响应（无包装）**
 
