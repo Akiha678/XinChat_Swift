@@ -50,7 +50,11 @@ final class AppRootViewModel {
     }
 
     func handleAuthenticated(_ session: AuthenticatedSession) {
-        guard sessionManager.signIn(session) else { return }
+        guard sessionManager.signIn(session) else {
+            // 会话写入失败（如 Keychain 不可用或过期时间无效）时不能静默忽略，否则登录页会停留在原地
+            sessionExpiredToast = "登录状态保存失败，请重试"
+            return
+        }
         sessionExpiredToast = nil
         realtimeClient.connect(accessToken: session.accessToken)
         screen = .main(session.user)

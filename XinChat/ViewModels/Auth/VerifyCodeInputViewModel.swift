@@ -14,6 +14,8 @@ final class VerifyCodeInputViewModel {
     private var countdownStarted = false
     private var submitTask: Task<Void, Never>?
     private var resendTask: Task<Void, Never>?
+    /// 记录最近一次已发起登录的验证码，避免同一验证码重复提交或重复回调打断进行中的请求。
+    private var lastSubmittedCode: String?
 
     var code: String = ""
     private(set) var remainingSeconds: Int
@@ -22,6 +24,14 @@ final class VerifyCodeInputViewModel {
     var toastMessage: String?
     var errorMessage: String?
     var shouldRefocusCode: Bool = false
+
+    var isCodeComplete: Bool {
+        code.count == codeLength
+    }
+
+    var canSubmit: Bool {
+        isCodeComplete && !isSubmitting
+    }
 
     var canResend: Bool {
         remainingSeconds <= 0 && !isSubmitting && !isResending
@@ -89,31 +99,49 @@ final class VerifyCodeInputViewModel {
 
     func didUpdateCode(_ newValue: String) {
         let filtered = String(newValue.filter(\.isWholeNumber).prefix(codeLength))
-        if filtered != code {
-            code = filtered
+        // 文本未变化（如输入超长内容被截断、系统重复回调）时直接忽略，
+        // 避免重复触发提交或打断正在进行的登录请求。
+        guard filtered != code else { return }
+        code = filtered
+        if filtered.count == codeLength {
+            beginSubmit(filtered)
         }
-        if filtered.count == codeLength && !isSubmitting {
-            submitTask?.cancel()
-            submitTask = Task { [weak self] in
-                await self?.submitCode(filtered)
-            }
+    }
+
+    /// 点击「登录」按钮手动提交（自动提交未触发或需要重试时的兜底入口）。
+    func didTapSubmit() {
+        guard canSubmit else { return }
+        beginSubmit(code)
+    }
+
+    private func beginSubmit(_ submittedCode: String) {
+        guard !isSubmitting, lastSubmittedCode != submittedCode else { return }
+        lastSubmittedCode = submittedCode
+        isSubmitting = true
+        submitTask?.cancel()
+        submitTask = Task { [weak self] in
+            await self?.submitCode(submittedCode)
         }
     }
 
     func submitCode(_ submittedCode: String) async {
-        guard !isSubmitting else { return }
-        isSubmitting = true
+        if !isSubmitting {
+            lastSubmittedCode = submittedCode
+            isSubmitting = true
+        }
         defer { isSubmitting = false }
 
         do {
             let session = try await service.loginByEmail(email: email, code: submittedCode)
-            guard !Task.isCancelled else { return }
             countdownTimer.cancel()
             countdownStarted = false
+            lastSubmittedCode = nil
             onAuthenticated(session)
         } catch is CancellationError {
+            lastSubmittedCode = nil
             return
         } catch {
+            lastSubmittedCode = nil
             code = ""
             errorMessage = error.userMessage
             shouldRefocusCode = true

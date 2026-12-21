@@ -101,6 +101,26 @@ struct AppRootViewModelTests {
         #expect(viewModel.screen == .auth)
     }
 
+    @Test("Session save failure keeps auth screen and surfaces a toast")
+    func sessionSaveFailureSurfacesToast() {
+        let suiteName = "XinChatTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let keychain = MockKeychainStore()
+        keychain.shouldFailSave = true
+        let sessionManager = SessionManager(keychainStore: keychain, userDefaults: defaults)
+        let realtime = MockRealtimeClient()
+        let viewModel = AppRootViewModel(sessionManager: sessionManager, realtimeClient: realtime)
+
+        viewModel.handleAuthenticated(TestFixtures.session)
+
+        #expect(viewModel.screen == .auth)
+        #expect(viewModel.sessionExpiredToast == "登录状态保存失败，请重试")
+        #expect(realtime.connectedToken == nil)
+        #expect(!sessionManager.isAuthenticated)
+    }
+
     @Test("AppRootViewModel signs out with notice on unauthorized realtime event")
     func unauthorizedEventSignsOut() {
         let suiteName = "XinChatTests.\(UUID().uuidString)"

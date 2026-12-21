@@ -46,7 +46,7 @@ struct ProfileSettingsSheetView: View {
 
                 Section("关于") {
                     LabeledContent("应用名称", value: "XinChat")
-                    LabeledContent("架构模式", value: "Clean Architecture + MVVM")
+                    LabeledContent("架构模式", value: "简单 MVVM")
                 }
             }
             .navigationTitle("设置")

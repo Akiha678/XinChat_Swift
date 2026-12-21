@@ -74,6 +74,19 @@ struct VerifyCodeInputView: View {
             .padding(.top, 24)
             .padding(.horizontal, 28)
 
+            AppButton(
+                "登录",
+                variant: .monochrome,
+                size: .large,
+                isLoading: viewModel.isSubmitting,
+                isEnabled: viewModel.canSubmit
+            ) {
+                isCodeFocused = false
+                viewModel.didTapSubmit()
+            }
+            .padding(.top, 28)
+            .padding(.horizontal, 28)
+
             Spacer()
         }
         .background(AppTheme.authBackground.ignoresSafeArea())

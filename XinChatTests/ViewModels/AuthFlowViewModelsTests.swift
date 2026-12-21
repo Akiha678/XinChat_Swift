@@ -65,6 +65,71 @@ struct AuthFlowViewModelsTests {
         #expect(authenticatedSession == TestFixtures.session)
     }
 
+    @Test("VerifyCodeInputViewModel auto submits once when 4 digits are entered")
+    func verifyCodeAutoSubmitsOnCompleteCode() async {
+        let repo = MockAuthService()
+        repo.loginByEmailResult = .success(TestFixtures.session)
+        repo.loginByEmailDelay = .milliseconds(80)
+        var authenticatedSession: AuthenticatedSession?
+        let tracking = VerifyCodeInputViewModel(
+            email: "alice@example.com",
+            service: repo,
+            router: SpyAuthRouter(),
+            onAuthenticated: { authenticatedSession = $0 }
+        )
+
+        // 连续输入四位验证码后，即使系统重复回调同一个完整验证码，也不能取消进行中的登录
+        tracking.didUpdateCode("1234")
+        #expect(tracking.isSubmitting)
+        tracking.didUpdateCode("1234")
+        tracking.didUpdateCode("12345")
+        tracking.didUpdateCode("1234")
+
+        for _ in 0..<50 where authenticatedSession == nil {
+            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+
+        #expect(authenticatedSession == TestFixtures.session)
+        #expect(repo.loginByEmailCallCount == 1)
+        #expect(tracking.errorMessage == nil)
+    }
+
+    @Test("VerifyCodeInputViewModel supports manual submit and retry after failure")
+    func verifyCodeManualSubmitAndRetry() async {
+        let repo = MockAuthService()
+        repo.loginByEmailResult = .failure(NetworkError.server(statusCode: 400, message: "验证码错误"))
+        var authenticatedSession: AuthenticatedSession?
+        let viewModel = VerifyCodeInputViewModel(
+            email: "alice@example.com",
+            service: repo,
+            router: SpyAuthRouter(),
+            onAuthenticated: { authenticatedSession = $0 }
+        )
+
+        #expect(!viewModel.canSubmit)
+        viewModel.didUpdateCode("12")
+        #expect(!viewModel.canSubmit)
+        viewModel.didUpdateCode("1234")
+        for _ in 0..<50 where viewModel.errorMessage == nil {
+            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(viewModel.errorMessage == "验证码错误")
+        #expect(viewModel.code.isEmpty)
+        #expect(authenticatedSession == nil)
+
+        // 失败后允许重新输入同一个验证码并再次提交
+        repo.loginByEmailResult = .success(TestFixtures.session)
+        viewModel.didUpdateCode("1234")
+        for _ in 0..<50 where authenticatedSession == nil {
+            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(authenticatedSession == TestFixtures.session)
+        #expect(repo.loginByEmailCallCount == 2)
+    }
+
     @Test("VerifyCodeInputViewModel does not start countdown when resend fails")
     func verifyCodeResendFailureDoesNotLockCountdown() async {
         let repo = MockAuthService()

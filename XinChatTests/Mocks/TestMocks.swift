@@ -53,6 +53,9 @@ final class MockAuthService: AuthServiceProtocol {
 
     private(set) var lastRequestedEmail: String?
     private(set) var lastLogoutToken: String?
+    private(set) var loginByEmailCallCount = 0
+    /// 模拟登录接口耗时，用于验证提交过程中的重复回调不会打断登录。
+    var loginByEmailDelay: Duration = .zero
 
     func login(username: String, password: String) async throws -> AuthenticatedSession {
         try loginResult.get()
@@ -64,7 +67,11 @@ final class MockAuthService: AuthServiceProtocol {
     }
 
     func loginByEmail(email: String, code: String) async throws -> AuthenticatedSession {
-        try loginByEmailResult.get()
+        loginByEmailCallCount += 1
+        if loginByEmailDelay > .zero {
+            try await Task.sleep(for: loginByEmailDelay)
+        }
+        return try loginByEmailResult.get()
     }
 
     func sendPasswordResetCode(email: String) async throws -> String {
