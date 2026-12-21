@@ -1,4 +1,4 @@
-import SwiftUI
+import Foundation
 
 /// 个人中心用户卡片展示模型。
 struct ProfileUserSummary: Equatable, Sendable {
@@ -13,7 +13,7 @@ struct ProfileUserSummary: Equatable, Sendable {
     }
 }
 
-/// 个人中心菜单项枚举。
+/// 个人中心菜单项枚举（仅描述业务语义，图标配色由视图层映射，避免 Model 依赖 SwiftUI）。
 enum ProfileMenuItem: String, CaseIterable, Identifiable, Sendable {
     case favorites
     case files
@@ -34,14 +34,6 @@ enum ProfileMenuItem: String, CaseIterable, Identifiable, Sendable {
         case .favorites: return "star.fill"
         case .files: return "folder.fill"
         case .settings: return "gearshape.fill"
-        }
-    }
-
-    var iconColor: Color {
-        switch self {
-        case .favorites: .yellow
-        case .files: .blue
-        case .settings: .gray
         }
     }
 }

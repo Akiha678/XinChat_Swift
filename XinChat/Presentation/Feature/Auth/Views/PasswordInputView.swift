@@ -14,16 +14,14 @@ struct PasswordInputView: View {
         @Bindable var viewModel = viewModel
 
         VStack(alignment: .leading, spacing: 0) {
-            AppIconButton(systemName: "chevron.left", accessibilityLabel: "返回", size: 36, iconSize: 20, weight: .semibold) {
+            AppBackButton {
                 isPasswordFocused = false
                 viewModel.didTapBack()
             }
             .padding(.top, 12)
             .padding(.leading, 18)
 
-            Text("输入密码")
-                .font(.system(size: 28, weight: .bold))
-                .foregroundStyle(AppTheme.primaryText)
+            AppPageTitle("输入密码")
                 .padding(.top, 24)
                 .padding(.horizontal, 28)
 
@@ -76,6 +74,10 @@ struct PasswordInputView: View {
 
                 Spacer()
 
+                AppButton("忘记密码？", variant: .mutedLink, size: .inline) {
+                    isPasswordFocused = false
+                    viewModel.didTapForgotPassword()
+                }
             }
             .padding(.top, 18)
             .padding(.horizontal, 28)
@@ -87,6 +89,9 @@ struct PasswordInputView: View {
         .onAppear {
             isPasswordFocused = true
         }
+        .onDisappear {
+            viewModel.onDisappear()
+        }
         .onChange(of: viewModel.errorMessage) { _, newValue in
             if newValue != nil {
                 errorFeedbackTrigger += 1
@@ -96,18 +101,18 @@ struct PasswordInputView: View {
         .onChange(of: viewModel.shouldRefocusPassword) { _, refocus in
             if refocus && viewModel.errorMessage == nil {
                 isPasswordFocused = true
-                viewModel.shouldRefocusPassword = false
+                viewModel.didHandleRefocus()
             }
         }
-        .alert("登录失败", isPresented: $viewModel.errorMessage.isPresent) {
-            Button("知道了", role: .cancel) {
+        .appAlert(
+            "登录失败",
+            message: $viewModel.errorMessage,
+            onDismiss: {
                 if viewModel.shouldRefocusPassword {
                     isPasswordFocused = true
-                    viewModel.shouldRefocusPassword = false
+                    viewModel.didHandleRefocus()
                 }
             }
-        } message: {
-            Text(viewModel.errorMessage ?? "")
-        }
+        )
     }
 }

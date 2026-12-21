@@ -24,17 +24,20 @@ enum ContactsRoute: Hashable {
 enum ProfileSheetRoute: Identifiable {
     case settings
 
-    var id: String { "settings" }
+    var id: String {
+        switch self {
+        case .settings: "settings"
+        }
+    }
 }
 
 /// 主界面路由协议，解耦 ViewModel 与导航栈实现。
 protocol MainTabRouting: AnyObject {
+    func switchToContacts()
     func openChatFromMessages(_ conversation: Conversation)
-    func popMessages()
     func openAddFriend()
     func openFriendRequests()
     func openChatFromContacts(_ conversation: Conversation)
-    func popContacts()
     func presentSettings()
     func dismissProfileSheet()
 }
@@ -47,13 +50,12 @@ final class MainTabRouter: MainTabRouting {
     var contactsPath: [ContactsRoute] = []
     var profileSheet: ProfileSheetRoute?
 
-    func openChatFromMessages(_ conversation: Conversation) {
-        messagesPath.append(.chatDetail(conversation))
+    func switchToContacts() {
+        selectedTab = .contacts
     }
 
-    func popMessages() {
-        guard !messagesPath.isEmpty else { return }
-        messagesPath.removeLast()
+    func openChatFromMessages(_ conversation: Conversation) {
+        messagesPath.append(.chatDetail(conversation))
     }
 
     func openAddFriend() {
@@ -66,11 +68,6 @@ final class MainTabRouter: MainTabRouting {
 
     func openChatFromContacts(_ conversation: Conversation) {
         contactsPath.append(.chatDetail(conversation))
-    }
-
-    func popContacts() {
-        guard !contactsPath.isEmpty else { return }
-        contactsPath.removeLast()
     }
 
     func presentSettings() {

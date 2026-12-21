@@ -14,16 +14,14 @@ struct VerifyCodeInputView: View {
         @Bindable var viewModel = viewModel
 
         VStack(alignment: .leading, spacing: 0) {
-            AppIconButton(systemName: "chevron.left", accessibilityLabel: "返回", size: 36, iconSize: 20, weight: .semibold) {
+            AppBackButton {
                 isCodeFocused = false
                 viewModel.didTapBack()
             }
             .padding(.top, 12)
             .padding(.leading, 18)
 
-            Text("输入验证码")
-                .font(.system(size: 28, weight: .bold))
-                .foregroundStyle(AppTheme.primaryText)
+            AppPageTitle("输入验证码")
                 .padding(.top, 24)
                 .padding(.horizontal, 28)
 
@@ -98,16 +96,16 @@ struct VerifyCodeInputView: View {
         }
         .sensoryFeedback(.error, trigger: errorFeedbackTrigger)
         .toast(message: $viewModel.toastMessage)
-        .alert("登录失败", isPresented: $viewModel.errorMessage.isPresent) {
-            Button("知道了", role: .cancel) {
+        .appAlert(
+            "登录失败",
+            message: $viewModel.errorMessage,
+            onDismiss: {
                 if viewModel.shouldRefocusCode {
                     isCodeFocused = true
-                    viewModel.shouldRefocusCode = false
+                    viewModel.didHandleRefocus()
                 }
             }
-        } message: {
-            Text(viewModel.errorMessage ?? "")
-        }
+        )
     }
 
     private func codeBox(at index: Int) -> some View {

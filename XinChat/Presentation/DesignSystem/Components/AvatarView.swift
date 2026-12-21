@@ -12,7 +12,9 @@ struct AvatarView: View {
     }
 
     private var backgroundColor: Color {
-        AppTheme.avatarColors[abs(seed) % AppTheme.avatarColors.count]
+        let count = AppTheme.avatarColors.count
+        let index = ((seed % count) + count) % count
+        return AppTheme.avatarColors[index]
     }
 
     var body: some View {

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Release 不配置 NSAppTransportSecurity，保持系统默认 ATS（仅允许 HTTPS/WSS）。 -->
+	<!-- 发布前必须替换为真实的 HTTPS 生产域名。 -->
+	<key>XinChatBaseURLProd</key>
+	<string>https://api.xinchat.example.com</string>
+</dict>
+</plist>

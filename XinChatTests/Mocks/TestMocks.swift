@@ -23,12 +23,15 @@ final class MockKeychainStore: KeychainStoreProtocol, @unchecked Sendable {
 final class MockNetworkClient: NetworkClientProtocol {
     var handler: ((APIEndpoint) async throws -> Any)?
     private(set) var requestedPaths: [String] = []
+    private(set) var requestedAccessTokenOverrides: [String?] = []
 
     func request<T: Decodable & Sendable>(
         _ endpoint: APIEndpoint,
-        responseType: T.Type
+        responseType: T.Type,
+        accessTokenOverride: String?
     ) async throws -> T {
         requestedPaths.append(endpoint.path)
+        requestedAccessTokenOverrides.append(accessTokenOverride)
         guard let handler else {
             throw NetworkError.invalidResponse
         }
@@ -46,8 +49,10 @@ final class MockAuthRepository: AuthRepositoryProtocol {
     var loginByEmailResult: Result<AuthenticatedSession, Error> = .failure(NetworkError.invalidResponse)
     var sendResetCodeResult: Result<String, Error> = .success("重置码已发送")
     var resetPasswordResult: Result<Void, Error> = .success(())
+    var logoutResult: Result<Void, Error> = .success(())
 
     private(set) var lastRequestedEmail: String?
+    private(set) var lastLogoutToken: String?
 
     func login(username: String, password: String) async throws -> AuthenticatedSession {
         try loginResult.get()
@@ -70,9 +75,14 @@ final class MockAuthRepository: AuthRepositoryProtocol {
     func resetPassword(email: String, code: String, newPassword: String) async throws {
         try resetPasswordResult.get()
     }
+
+    func logout(accessToken: String) async throws {
+        lastLogoutToken = accessToken
+        try logoutResult.get()
+    }
 }
 
-final class MockChatRepository: ChatRepositoryProtocol {
+final class MockChatRepository: ChatRepositoryProtocol, ContactsRepositoryProtocol {
     var contactsResult: Result<[Contact], Error> = .success([])
     var candidatesResult: Result<[Contact], Error> = .success([])
     var sendFriendRequestResult: Result<FriendRequestReceipt, Error> = .success(FriendRequestReceipt(id: 1))
@@ -82,13 +92,17 @@ final class MockChatRepository: ChatRepositoryProtocol {
     var conversationsResult: Result<[Conversation], Error> = .success([])
     var createConversationResult: Result<Conversation, Error> = .failure(NetworkError.invalidResponse)
     var messagesResult: Result<[ChatMessage], Error> = .success([])
+    var messagesByPage: [Int: Result<[ChatMessage], Error>] = [:]
     var sendMessageResult: Result<ChatMessage, Error> = .failure(NetworkError.invalidResponse)
-    var markReadResult: Result<ReadConversationReceipt, Error> = .success(
-        ReadConversationReceipt(conversationId: 1, lastReadMessageId: nil)
-    )
+    var markReadResult: Result<Void, Error> = .success(())
 
     private(set) var markReadCallCount = 0
+    private(set) var markedReadMessageIDs: [[Int]] = []
     private(set) var sendFriendRequestCallCount = 0
+    private(set) var createConversationCallCount = 0
+    private(set) var requestedMessagePages: [(conversationID: Int, page: Int, size: Int)] = []
+
+    var onCreateConversation: (() async -> Void)?
 
     func fetchContacts() async throws -> [Contact] {
         try contactsResult.get()
@@ -120,20 +134,27 @@ final class MockChatRepository: ChatRepositoryProtocol {
     }
 
     func createDirectConversation(friendID: Int) async throws -> Conversation {
-        try createConversationResult.get()
+        createConversationCallCount += 1
+        await onCreateConversation?()
+        return try createConversationResult.get()
     }
 
-    func fetchMessages(conversationID: Int) async throws -> [ChatMessage] {
-        try messagesResult.get()
+    func fetchMessages(conversationID: Int, page: Int, size: Int) async throws -> [ChatMessage] {
+        requestedMessagePages.append((conversationID, page, size))
+        if let paged = messagesByPage[page] {
+            return try paged.get()
+        }
+        return try messagesResult.get()
     }
 
     func sendMessage(conversationID: Int, content: String) async throws -> ChatMessage {
         try sendMessageResult.get()
     }
 
-    func markConversationRead(conversationID: Int) async throws -> ReadConversationReceipt {
+    func markMessagesRead(messageIDs: [Int]) async throws {
         markReadCallCount += 1
-        return try markReadResult.get()
+        markedReadMessageIDs.append(messageIDs)
+        try markReadResult.get()
     }
 }
 
@@ -165,7 +186,8 @@ final class MockRealtimeClient: ChatRealtimeClientProtocol {
     }
 
     func emit(_ event: ChatRealtimeEvent) {
-        observers.values.forEach { $0(event) }
+        let handlers = Array(observers.values)
+        handlers.forEach { $0(event) }
     }
 }
 
@@ -182,21 +204,19 @@ final class SpyAuthRouter: AuthRouting {
 }
 
 final class SpyMainTabRouter: MainTabRouting {
+    private(set) var didSwitchToContacts = false
     private(set) var openedMessagesConversation: Conversation?
     private(set) var openedContactsConversation: Conversation?
     private(set) var openedAddFriend = false
     private(set) var openedFriendRequests = false
-    private(set) var popMessagesCount = 0
-    private(set) var popContactsCount = 0
     private(set) var presentedSettings = false
     private(set) var dismissedProfileSheet = false
 
+    func switchToContacts() { didSwitchToContacts = true }
     func openChatFromMessages(_ conversation: Conversation) { openedMessagesConversation = conversation }
-    func popMessages() { popMessagesCount += 1 }
     func openAddFriend() { openedAddFriend = true }
     func openFriendRequests() { openedFriendRequests = true }
     func openChatFromContacts(_ conversation: Conversation) { openedContactsConversation = conversation }
-    func popContacts() { popContactsCount += 1 }
     func presentSettings() { presentedSettings = true }
     func dismissProfileSheet() { dismissedProfileSheet = true }
 }

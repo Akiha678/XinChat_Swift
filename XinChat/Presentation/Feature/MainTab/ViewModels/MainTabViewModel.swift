@@ -1,59 +1,17 @@
 import Foundation
 import Observation
 
-/// 主导航容器 ViewModel
+/// 主导航容器 ViewModel：作为 Tab 级未读角标的轻量化单一状态持有者，
+/// 实际会话拉取与实时刷新由 `ConversationListViewModel` 统一驱动并上报，避免双倍请求。
 @Observable
 final class MainTabViewModel {
-    private let repository: ChatRepositoryProtocol
-    private let realtimeClient: ChatRealtimeClientProtocol
-    private var realtimeObserver: UUID?
-    private var unreadCount: Int = 0
+    private(set) var unreadCount: Int = 0
 
     var unreadBadgeText: String? {
-        unreadCount > 0 ? "\(min(unreadCount, 99))" : nil
-    }
-
-    init(
-        repository: ChatRepositoryProtocol,
-        realtimeClient: ChatRealtimeClientProtocol
-    ) {
-        self.repository = repository
-        self.realtimeClient = realtimeClient
-    }
-
-    deinit {
-        if let realtimeObserver {
-            realtimeClient.removeObserver(realtimeObserver)
-        }
-    }
-
-    func onAppear() {
-        startObservingUnreadUpdates()
-        Task { [weak self] in
-            await self?.refreshUnreadCount()
-        }
+        BadgeFormatter.text(for: unreadCount)
     }
 
     func updateUnreadCount(_ count: Int) {
-        unreadCount = count
-    }
-
-    private func startObservingUnreadUpdates() {
-        guard realtimeObserver == nil else { return }
-        realtimeObserver = realtimeClient.observe { [weak self] event in
-            switch event {
-            case .connected, .friendshipChanged, .messageCreated, .conversationRead:
-                Task { [weak self] in
-                    await self?.refreshUnreadCount()
-                }
-            case .disconnected:
-                break
-            }
-        }
-    }
-
-    private func refreshUnreadCount() async {
-        guard let conversations = try? await repository.fetchConversations() else { return }
-        unreadCount = conversations.reduce(0) { $0 + $1.unreadCount }
+        unreadCount = max(count, 0)
     }
 }

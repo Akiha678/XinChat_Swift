@@ -25,16 +25,6 @@
 		E28B89973020806D0081DDE6 /* XinChat.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = XinChat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		C10000000000000000000016 /* Exceptions for "XinChat" folder in "XinChat" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Resources/Info.plist,
-			);
-			target = E28B89963020806D0081DDE6 /* XinChat */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		B10000000000000000000003 /* XinChatTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
@@ -43,9 +33,6 @@
 		};
 		E28B89993020806D0081DDE6 /* XinChat */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				C10000000000000000000016 /* Exceptions for "XinChat" folder in "XinChat" target */,
-			);
 			path = XinChat;
 			sourceTree = "<group>";
 		};
@@ -397,7 +384,7 @@
 				DEVELOPMENT_TEAM = J2U78SRH2G;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = XinChat/Resources/Info.plist;
+				INFOPLIST_FILE = Config/Info-Debug.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -430,7 +417,7 @@
 				DEVELOPMENT_TEAM = J2U78SRH2G;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = XinChat/Resources/Info.plist;
+				INFOPLIST_FILE = Config/Info-Release.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

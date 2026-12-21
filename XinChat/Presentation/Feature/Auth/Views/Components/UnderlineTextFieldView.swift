@@ -37,7 +37,7 @@ struct UnderlineTextFieldView: View {
                     AppIconButton(
                         systemName: "xmark.circle.fill",
                         accessibilityLabel: "清空输入",
-                        size: 24,
+                        size: 36,
                         iconSize: 16,
                         weight: .medium,
                         style: .tertiary
@@ -50,7 +50,7 @@ struct UnderlineTextFieldView: View {
                     AppIconButton(
                         systemName: isPasswordVisible ? "eye" : "eye.slash",
                         accessibilityLabel: isPasswordVisible ? "隐藏密码" : "显示密码",
-                        size: 24,
+                        size: 36,
                         iconSize: 18,
                         style: .secondary
                     ) {
@@ -84,7 +84,11 @@ struct UnderlineTextFieldView: View {
         case .numberPad:
             field.keyboardType(.numberPad)
         case .standard:
-            field
+            if isSecure {
+                field.textContentType(.password)
+            } else {
+                field
+            }
         }
     }
 }

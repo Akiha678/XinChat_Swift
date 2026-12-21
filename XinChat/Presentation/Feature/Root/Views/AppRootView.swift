@@ -54,5 +54,6 @@ struct AppRootView: View {
                 viewModel.handleDidBecomeActive()
             }
         }
+        .toast(message: $viewModel.sessionExpiredToast)
     }
 }

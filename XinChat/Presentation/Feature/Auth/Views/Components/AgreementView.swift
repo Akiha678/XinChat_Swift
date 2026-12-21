@@ -8,12 +8,12 @@ struct AgreementView: View {
     let onPrivacyPolicyTapped: () -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 2) {
             AppIconButton(
                 systemName: isChecked ? "checkmark.circle.fill" : "circle",
                 accessibilityLabel: isChecked ? "已同意用户协议与隐私政策" : "同意用户协议与隐私政策",
-                size: 24,
-                iconSize: 17,
+                size: 40,
+                iconSize: 18,
                 weight: .semibold,
                 style: isChecked ? .primary : .tertiary
             ) {

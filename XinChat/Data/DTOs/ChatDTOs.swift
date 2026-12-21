@@ -28,19 +28,6 @@ nonisolated struct FriendRequestReceiptDTO: Decodable, Sendable {
     }
 }
 
-/// 会话已读回执 DTO。
-nonisolated struct ReadConversationReceiptDTO: Decodable, Sendable {
-    let conversationId: Int
-    let lastReadMessageId: Int?
-
-    func toDomain() -> ReadConversationReceipt {
-        ReadConversationReceipt(
-            conversationId: conversationId,
-            lastReadMessageId: lastReadMessageId
-        )
-    }
-}
-
 /// 好友申请接口 DTO。
 nonisolated struct FriendRequestDTO: Decodable, Sendable {
     let id: Int
@@ -85,7 +72,33 @@ nonisolated struct ConversationDTO: Decodable, Sendable {
     }
 }
 
-/// 聊天消息接口 DTO。
+/// REST 消息 DTO，对齐服务端 `MsgResponse`（content 为对象、createTime 为创建时间）。
+nonisolated struct MsgResponseDTO: Decodable, Sendable {
+    let id: Int
+    let userId: Int
+    let sessionId: Int
+    let content: MessageContentDTO
+    let createTime: String
+
+    func toDomain() -> ChatMessage {
+        ChatMessage(
+            id: id,
+            conversationId: sessionId,
+            senderId: userId,
+            content: content.data,
+            type: content.type,
+            createdAt: createTime
+        )
+    }
+}
+
+/// 消息内容对象（服务端 `MessageContentResponse`）。
+nonisolated struct MessageContentDTO: Decodable, Sendable {
+    let type: String
+    let data: String
+}
+
+/// WebSocket `message.created` 事件载荷 DTO（服务端 `ChatMessageResponse`）。
 nonisolated struct ChatMessageDTO: Decodable, Sendable {
     let id: Int
     let conversationId: Int

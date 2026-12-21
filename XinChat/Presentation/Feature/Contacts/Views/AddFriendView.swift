@@ -12,44 +12,15 @@ struct AddFriendView: View {
         @Bindable var viewModel = viewModel
 
         VStack(spacing: 0) {
-            AppBarView(title: "添加好友") {
-                viewModel.didTapBack()
-            }
-
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(AppTheme.secondaryText)
-
-                TextField(
-                    "输入用户名搜索",
-                    text: Binding(
-                        get: { viewModel.query },
-                        set: { viewModel.didUpdateQuery($0) }
-                    )
+            AppSearchBar(
+                placeholder: "输入用户名搜索",
+                text: Binding(
+                    get: { viewModel.query },
+                    set: { viewModel.didUpdateQuery($0) }
                 )
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled(true)
-                .submitLabel(.search)
-                .onSubmit {
-                    viewModel.didSubmitSearch()
-                }
-
-                if !viewModel.query.isEmpty {
-                    AppIconButton(
-                        systemName: "xmark.circle.fill",
-                        accessibilityLabel: "清空搜索",
-                        size: 24,
-                        iconSize: 16,
-                        style: .tertiary
-                    ) {
-                        viewModel.didUpdateQuery("")
-                    }
-                }
+            ) {
+                viewModel.didSubmitSearch()
             }
-            .padding(.horizontal, 12)
-            .frame(height: 38)
-            .background(AppTheme.secondarySurface)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .background(AppTheme.background)
@@ -70,25 +41,22 @@ struct AddFriendView: View {
                     ProgressView()
                         .controlSize(.large)
                 } else if let emptyMessage = viewModel.emptyMessage {
-                    StateFeedbackView(message: emptyMessage)
+                    StateFeedbackView(
+                        message: emptyMessage,
+                        actionTitle: viewModel.canRetrySearch ? "重试" : nil,
+                        onAction: viewModel.canRetrySearch ? { viewModel.didSubmitSearch() } : nil
+                    )
                 }
             }
         }
         .background(AppTheme.background)
-        .toolbar(.hidden, for: .navigationBar)
+        .navigationTitle("添加好友")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .onDisappear {
             viewModel.onDisappear()
         }
-        .alert("发送失败", isPresented: $viewModel.errorMessage.isPresent) {
-            Button("知道了", role: .cancel) {}
-        } message: {
-            Text(viewModel.errorMessage ?? "")
-        }
-        .alert("申请已发送", isPresented: $viewModel.noticeMessage.isPresent) {
-            Button("知道了", role: .cancel) {}
-        } message: {
-            Text(viewModel.noticeMessage ?? "")
-        }
+        .appAlert("发送失败", message: $viewModel.errorMessage)
+        .toast(message: $viewModel.noticeMessage)
     }
 }

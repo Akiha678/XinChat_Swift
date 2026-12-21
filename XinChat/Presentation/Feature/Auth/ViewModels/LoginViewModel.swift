@@ -6,6 +6,7 @@ import Observation
 final class LoginViewModel {
     private let repository: AuthRepositoryProtocol
     private let router: AuthRouting
+    private var sendCodeTask: Task<Void, Never>?
 
     var mode: LoginMode
     var email: String = ""
@@ -29,21 +30,18 @@ final class LoginViewModel {
         self.mode = initialMode
     }
 
-    func switchToVerificationCodeMode() {
-        mode = .verificationCode
+    func onDisappear() {
+        sendCodeTask?.cancel()
+        sendCodeTask = nil
     }
 
-    func didTapClose() {
-        toastMessage = "请完成登录以继续使用"
+    func switchToVerificationCodeMode() {
+        mode = .verificationCode
     }
 
     func didTapToggleMode() {
         mode = (mode == .verificationCode) ? .password : .verificationCode
     }
-
-//    func didTapFindAccount() {
-//        router.push(.resetPassword(initialEmail: EmailValidator.normalize(email)))
-//    }
 
     func didTapUserAgreement() {
         router.presentPolicy(.userAgreement)
@@ -51,14 +49,6 @@ final class LoginViewModel {
 
     func didTapPrivacyPolicy() {
         router.presentPolicy(.privacyPolicy)
-    }
-
-    func didTapAppleLogin() {
-        toastMessage = "暂未开放Apple登录，请使用邮箱登录"
-    }
-
-    func didTapWechatLogin() {
-        toastMessage = "暂未开放微信登录，请使用邮箱登录"
     }
 
     func didTapPrimaryAction() {
@@ -76,7 +66,8 @@ final class LoginViewModel {
 
         switch mode {
         case .verificationCode:
-            Task { [weak self] in
+            sendCodeTask?.cancel()
+            sendCodeTask = Task { [weak self] in
                 await self?.sendVerificationCode(email: normalizedEmail)
             }
         case .password:
@@ -84,17 +75,20 @@ final class LoginViewModel {
         }
     }
 
-    private func sendVerificationCode(email: String) async {
+    func sendVerificationCode(email: String) async {
         guard !isLoading else { return }
         isLoading = true
         defer { isLoading = false }
 
         do {
             let message = try await repository.sendEmailCode(email: email)
+            guard !Task.isCancelled else { return }
             toastMessage = message
             router.push(.verifyCodeInput(email: email))
+        } catch is CancellationError {
+            return
         } catch {
-            alertMessage = error.localizedDescription
+            alertMessage = error.userMessage
         }
     }
 }

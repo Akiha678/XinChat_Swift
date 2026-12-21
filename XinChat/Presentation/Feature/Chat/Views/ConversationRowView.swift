@@ -31,14 +31,8 @@ struct ConversationRowView: View {
 
                         Spacer(minLength: 8)
 
-                        if let badgeText = item.badgeText {
-                            Text(badgeText)
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 6)
-                                .frame(minWidth: 20, minHeight: 20)
-                                .background(Color.red)
-                                .clipShape(Capsule())
+                        if let badge = AppBadgeView(count: item.unreadCount) {
+                            badge
                         }
                     }
                 }

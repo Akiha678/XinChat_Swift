@@ -11,45 +11,49 @@ struct FriendRequestsView: View {
     var body: some View {
         @Bindable var viewModel = viewModel
 
-        VStack(spacing: 0) {
-            AppBarView(title: "新的朋友") {
-                viewModel.didTapBack()
+        ZStack {
+            AppTheme.surface.ignoresSafeArea(edges: .bottom)
+
+            List(viewModel.items) { item in
+                FriendRequestRowView(
+                    item: item,
+                    onAccept: { viewModel.didTapAccept(requestID: item.id) },
+                    onReject: { viewModel.didTapReject(requestID: item.id) }
+                )
+                .listRowInsets(EdgeInsets())
+            }
+            .listStyle(.plain)
+            .refreshable {
+                await viewModel.refresh()
             }
 
-            ZStack {
-                AppTheme.surface.ignoresSafeArea(edges: .bottom)
-
-                List(viewModel.items) { item in
-                    FriendRequestRowView(
-                        item: item,
-                        onAccept: { viewModel.didTapAccept(requestID: item.id) },
-                        onReject: { viewModel.didTapReject(requestID: item.id) }
-                    )
-                    .listRowInsets(EdgeInsets())
+            if viewModel.loadState == .loading && viewModel.items.isEmpty {
+                ProgressView()
+                    .controlSize(.large)
+            } else if let failedMessage = viewModel.failedMessage {
+                StateFeedbackView(message: failedMessage, actionTitle: "重试") {
+                    viewModel.didTapRetry()
                 }
-                .listStyle(.plain)
-                .refreshable {
-                    await viewModel.refresh()
-                }
-
-                if viewModel.loadState == .loading && viewModel.items.isEmpty {
-                    ProgressView()
-                        .controlSize(.large)
-                } else if viewModel.isEmpty {
-                    StateFeedbackView(message: "暂无新的好友申请")
-                }
+            } else if viewModel.isEmpty {
+                StateFeedbackView(message: "暂无新的好友申请")
             }
         }
         .background(AppTheme.background)
-        .toolbar(.hidden, for: .navigationBar)
+        .navigationTitle("新的朋友")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .onAppear {
             viewModel.onAppear()
         }
-        .alert("操作失败", isPresented: $viewModel.errorMessage.isPresent) {
-            Button("知道了", role: .cancel) {}
-        } message: {
-            Text(viewModel.errorMessage ?? "")
+        .onDisappear {
+            viewModel.onDisappear()
         }
+        .appAlert(
+            "操作失败",
+            message: Binding(
+                get: { viewModel.failedMessage == nil ? viewModel.errorMessage : nil },
+                set: { if $0 == nil { viewModel.clearError() } }
+            )
+        )
     }
 }

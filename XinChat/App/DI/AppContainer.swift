@@ -31,8 +31,7 @@ protocol MainTabViewFactoring: AnyObject {
     ) -> ConversationListViewModel
     func makeChatDetailViewModel(
         conversation: Conversation,
-        currentUserID: Int,
-        onBack: @escaping () -> Void
+        currentUserID: Int
     ) -> ChatDetailViewModel
     func makeContactsListViewModel(router: MainTabRouting) -> ContactsListViewModel
     func makeAddFriendViewModel(router: MainTabRouting) -> AddFriendViewModel
@@ -42,6 +41,9 @@ protocol MainTabViewFactoring: AnyObject {
         router: MainTabRouting,
         onLogout: @escaping () -> Void
     ) -> ProfileViewModel
+    func makeProfileSettingsViewModel(
+        onEnvironmentChanged: @escaping (ServerEnvironment) -> Void
+    ) -> ProfileSettingsViewModel
 }
 
 /// 应用级依赖注入组合根（Composition Root）与场景装配工厂。
@@ -50,43 +52,47 @@ final class AppContainer {
     static let shared = AppContainer()
 
     let sessionManager: SessionManagerProtocol
-    let networkClient: NetworkClientProtocol
+    let networkClient: NetworkClient
     let authRepository: AuthRepositoryProtocol
     let chatRepository: ChatRepositoryProtocol
+    let contactsRepository: ContactsRepositoryProtocol
     let realtimeClient: ChatRealtimeClientProtocol
 
     private init() {
         let session = SessionManager()
         let client = NetworkClient(tokenProvider: { session.accessToken })
+        let chatRepository = ChatRepository(networkClient: client)
 
         self.sessionManager = session
         self.networkClient = client
         self.authRepository = AuthRepository(networkClient: client)
-        self.chatRepository = ChatRepository(networkClient: client)
+        self.chatRepository = chatRepository
+        self.contactsRepository = chatRepository
         self.realtimeClient = ChatRealtimeClient()
     }
 
     func makeRootView() -> AppRootView {
         let viewModel = AppRootViewModel(
             sessionManager: sessionManager,
-            realtimeClient: realtimeClient
+            realtimeClient: realtimeClient,
+            revokeRemoteSession: { [weak self] token in
+                guard let self else { return }
+                _ = try? await self.authRepository.logout(accessToken: token)
+            }
         )
+        networkClient.setUnauthorizedHandler { [weak viewModel] in
+            viewModel?.handleSessionExpired()
+        }
         return AppRootView(
             viewModel: viewModel,
-            makeAuthView: { [weak self] onAuthenticated in
-                guard let self else {
-                    fatalError("AppContainer released unexpectedly")
-                }
-                return AuthCoordinatorView(
+            makeAuthView: { onAuthenticated in
+                AuthCoordinatorView(
                     factory: self,
                     onAuthenticated: onAuthenticated
                 )
             },
-            makeMainTabView: { [weak self] user, onLogout in
-                guard let self else {
-                    fatalError("AppContainer released unexpectedly")
-                }
-                return MainTabView(
+            makeMainTabView: { user, onLogout in
+                MainTabView(
                     currentUser: user,
                     factory: self,
                     onLogout: onLogout
@@ -143,7 +149,7 @@ extension AppContainer: AuthViewFactoring {
 
 extension AppContainer: MainTabViewFactoring {
     func makeMainTabViewModel() -> MainTabViewModel {
-        MainTabViewModel(repository: chatRepository, realtimeClient: realtimeClient)
+        MainTabViewModel()
     }
 
     func makeConversationListViewModel(
@@ -160,32 +166,35 @@ extension AppContainer: MainTabViewFactoring {
 
     func makeChatDetailViewModel(
         conversation: Conversation,
-        currentUserID: Int,
-        onBack: @escaping () -> Void
+        currentUserID: Int
     ) -> ChatDetailViewModel {
         ChatDetailViewModel(
             conversation: conversation,
             currentUserID: currentUserID,
             repository: chatRepository,
-            realtimeClient: realtimeClient,
-            onBack: onBack
+            realtimeClient: realtimeClient
         )
     }
 
     func makeContactsListViewModel(router: MainTabRouting) -> ContactsListViewModel {
         ContactsListViewModel(
-            repository: chatRepository,
+            repository: contactsRepository,
+            chatRepository: chatRepository,
             realtimeClient: realtimeClient,
             router: router
         )
     }
 
     func makeAddFriendViewModel(router: MainTabRouting) -> AddFriendViewModel {
-        AddFriendViewModel(repository: chatRepository, router: router)
+        AddFriendViewModel(repository: contactsRepository, router: router)
     }
 
     func makeFriendRequestsViewModel(router: MainTabRouting) -> FriendRequestsViewModel {
-        FriendRequestsViewModel(repository: chatRepository, router: router)
+        FriendRequestsViewModel(
+            repository: contactsRepository,
+            router: router,
+            realtimeClient: realtimeClient
+        )
     }
 
     func makeProfileViewModel(
@@ -194,5 +203,11 @@ extension AppContainer: MainTabViewFactoring {
         onLogout: @escaping () -> Void
     ) -> ProfileViewModel {
         ProfileViewModel(user: user, router: router, onLogout: onLogout)
+    }
+
+    func makeProfileSettingsViewModel(
+        onEnvironmentChanged: @escaping (ServerEnvironment) -> Void
+    ) -> ProfileSettingsViewModel {
+        ProfileSettingsViewModel(onEnvironmentChanged: onEnvironmentChanged)
     }
 }

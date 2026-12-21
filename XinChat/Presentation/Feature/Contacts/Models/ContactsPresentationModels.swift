@@ -11,7 +11,7 @@ nonisolated struct ContactItem: Identifiable, Equatable, Sendable {
         self.id = contact.id
         self.name = contact.name
         self.subtitle = "@\(contact.username) · \(contact.email.lowercased())"
-        self.colorSeed = contact.id
+        self.colorSeed = contact.avatarColor
     }
 }
 
@@ -54,17 +54,9 @@ nonisolated struct AddFriendCandidateItem: Identifiable, Equatable, Sendable {
         self.id = contact.id
         self.name = contact.name
         self.username = "@\(contact.username)"
-        self.colorSeed = contact.id
+        self.colorSeed = contact.avatarColor
         self.requestState = requestState
     }
-}
-
-/// 添加好友搜索加载状态。
-nonisolated enum AddFriendLoadState: Equatable, Sendable {
-    case idle
-    case loading
-    case loaded
-    case failed(String)
 }
 
 /// 好友申请收件箱行展示模型。
@@ -84,12 +76,4 @@ nonisolated struct FriendRequestItem: Identifiable, Equatable, Sendable {
         self.avatarColor = request.requester.avatarColor
         self.isProcessing = isProcessing
     }
-}
-
-/// 好友申请页面加载状态。
-nonisolated enum FriendRequestsLoadState: Equatable, Sendable {
-    case idle
-    case loading
-    case loaded
-    case failed(String)
 }

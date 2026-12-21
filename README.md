@@ -43,7 +43,7 @@ XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用企业�
 | 语言 | Swift | Swift Concurrency & Observation |
 | UI | SwiftUI | 纯声明式界面、动画、触觉反馈与响应式导航 |
 | 状态驱动 | Observation (`@Observable`) | ViewModel 响应式状态绑定 |
-| 网络 | Alamofire 5.12.0 | HTTP 请求、校验与 DTO `async/await` 解码 |
+| 网络 | Alamofire 5.12.2 | HTTP 请求、校验与 DTO `async/await` 解码 |
 | 实时通信 | URLSessionWebSocketTask | 消息推送、心跳与指数退避重连 |
 | 安全存储 | Keychain Services | 登录访问令牌安全存储 |
 | 架构 | Clean Architecture + MVVM | Domain / Data / Presentation 严格分层与工厂式 DI |
@@ -76,7 +76,7 @@ XinChat/
 ├── Domain/                                  # 纯领域层（零 UI/网络实现依赖）
 │   ├── Entities/                            # AuthEntities, ChatEntities
 │   ├── Interfaces/                          # Repository / Session / Realtime 协议
-│   └── Utilities/                           # EmailValidator
+│   └── Utils/                               # EmailValidator, TimeParser
 ├── Data/                                    # 数据实现层
 │   ├── DTOs/                                # AuthDTOs, ChatDTOs（含领域映射）
 │   ├── Network/                             # APIEndpoint, AuthAPI, ChatAPI, NetworkClient, NetworkError
@@ -85,8 +85,8 @@ XinChat/
 │   └── Storage/                             # KeychainStore, SessionManager
 ├── Presentation/                            # 表现层
 │   ├── DesignSystem/                        # Theme, Components, Extensions
-│   └── Scenes/                              # Root, Auth, MainTab, Chat, Contacts, Profile
-│       └── <Scene>/                         # Models / Navigation / ViewModels / Views
+│   └── Feature/                             # Root, Auth, MainTab, Chat, Contacts, Profile
+│       └── <Feature>/                       # Models / Navigation / ViewModels / Views
 └── Resources/                               # Assets.xcassets, Info.plist
 XinChatTests/                                # 镜像分层的单元测试套件 (Domain / Data / Presentation / Mocks)
 ```

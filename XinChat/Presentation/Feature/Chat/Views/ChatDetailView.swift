@@ -3,6 +3,7 @@ import SwiftUI
 /// 单聊详情页面，展示持久化消息，并通过 WebSocket 实时接收新消息。
 struct ChatDetailView: View {
     @State private var viewModel: ChatDetailViewModel
+    @State private var hasPerformedInitialScroll = false
     @FocusState private var isInputFocused: Bool
 
     init(viewModel: @autoclosure @escaping () -> ChatDetailViewModel) {
@@ -12,44 +13,63 @@ struct ChatDetailView: View {
     var body: some View {
         @Bindable var viewModel = viewModel
 
-        VStack(spacing: 0) {
-            AppBarView(title: viewModel.title) {
-                isInputFocused = false
-                viewModel.didTapBack()
-            }
-
-            ZStack {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(spacing: 10) {
-                            ForEach(viewModel.messages) { message in
-                                ChatMessageBubbleView(item: message)
-                                    .id(message.id)
+        ZStack {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(spacing: 10) {
+                        if viewModel.hasMoreHistory {
+                            Group {
+                                if viewModel.isLoadingMore {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                } else {
+                                    Text("加载更多历史消息")
+                                        .font(.caption)
+                                        .foregroundStyle(AppTheme.secondaryText)
+                                }
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .onAppear {
+                                viewModel.didRequestLoadMore()
                             }
                         }
-                        .padding(.vertical, 10)
+
+                        ForEach(viewModel.messages) { message in
+                            ChatMessageBubbleView(item: message) {
+                                viewModel.didTapRetryMessage(id: message.id)
+                            }
+                            .id(message.id)
+                        }
                     }
-                    .scrollDismissesKeyboard(.interactively)
-                    .onChange(of: viewModel.messages.last?.id) { _, lastID in
-                        guard let lastID else { return }
+                    .padding(.vertical, 10)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: viewModel.messages.last?.id) { _, lastID in
+                    guard let lastID else { return }
+                    if hasPerformedInitialScroll {
                         withAnimation(.easeOut(duration: 0.2)) {
                             proxy.scrollTo(lastID, anchor: .bottom)
                         }
+                    } else {
+                        hasPerformedInitialScroll = true
+                        proxy.scrollTo(lastID, anchor: .bottom)
                     }
                 }
-
-                if viewModel.isLoading && viewModel.messages.isEmpty {
-                    ProgressView()
-                        .controlSize(.large)
-                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(AppTheme.background)
+
+            if viewModel.isLoading && viewModel.messages.isEmpty {
+                ProgressView()
+                    .controlSize(.large)
+            }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(AppTheme.background)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             inputBar(draftText: $viewModel.draftText)
         }
-        .toolbar(.hidden, for: .navigationBar)
+        .navigationTitle(viewModel.title)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .onAppear {
             viewModel.onAppear()
@@ -57,19 +77,16 @@ struct ChatDetailView: View {
         .onDisappear {
             viewModel.onDisappear()
         }
-        .alert("操作失败", isPresented: $viewModel.errorMessage.isPresent) {
-            Button("知道了", role: .cancel) {}
-        } message: {
-            Text(viewModel.errorMessage ?? "")
-        }
+        .appAlert("操作失败", message: $viewModel.errorMessage)
     }
 
     private func inputBar(draftText: Binding<String>) -> some View {
-        HStack(spacing: 8) {
-            TextField("输入消息", text: draftText)
+        HStack(alignment: .bottom, spacing: 8) {
+            TextField("输入消息", text: draftText, axis: .vertical)
                 .font(.system(size: 16))
+                .lineLimit(1...5)
                 .padding(.horizontal, 12)
-                .frame(height: 38)
+                .padding(.vertical, 8)
                 .background(AppTheme.secondarySurface)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .focused($isInputFocused)
@@ -87,10 +104,11 @@ struct ChatDetailView: View {
             ) {
                 viewModel.didTapSend()
             }
-            .frame(width: 46)
+            .frame(width: 46, height: 36)
         }
         .padding(.horizontal, 12)
-        .frame(height: 58)
+        .padding(.vertical, 10)
+        .frame(minHeight: 58)
         .background(AppTheme.surface)
         .overlay(alignment: .top) {
             Divider()

@@ -16,75 +16,70 @@ final class AuthRepository: AuthRepositoryProtocol {
         return dto.toDomain()
     }
 
-    /// 发送邮箱验证码（全自动适配：新用户发注册码，老用户发验证码）。
+    /// 发送邮箱验证码。仅在主接口明确不支持（404/405）时回退至注册验证码接口，
+    /// 避免在断网、限流、参数错误或任务取消时触发多次请求或误发密码重置邮件。
     func sendEmailCode(email: String) async throws -> String {
         do {
-            let response = try await networkClient.request(
+            return try await networkClient.requestMessage(
                 AuthAPI.sendEmailLoginCode(email: email),
-                responseType: GenericNetworkResponseDTO<String>.self
+                defaultMessage: "验证码已发送到邮箱"
             )
-            if response.code == 1000 || response.code == 200 {
-                return response.data ?? response.message ?? "验证码已发送到邮箱"
-            }
-            return try await sendEmailCodeFallback(email: email)
-        } catch {
-            return try await sendEmailCodeFallback(email: email)
+        } catch let NetworkError.server(statusCode, _) where statusCode == 404 || statusCode == 405 {
+            return try await networkClient.requestMessage(
+                AuthAPI.sendRegisterCode(email: email),
+                defaultMessage: "验证码已发送到邮箱"
+            )
         }
     }
 
     /// 邮箱验证码登录（新用户未注册自动注册，已注册直接登录）。
+    /// 服务端 `/auth/login/email` 只返回令牌，需要再用该令牌获取一次当前用户资料。
     func loginByEmail(email: String, code: String) async throws -> AuthenticatedSession {
+        let tokenPayload: AuthTokenDTO
         do {
-            let dto = try await networkClient.request(
+            tokenPayload = try await networkClient.requestData(
                 AuthAPI.loginByEmail(email: email, code: code),
-                responseType: LoginResponseDTO.self
+                as: AuthTokenDTO.self
             )
-            return dto.toDomain()
         } catch let NetworkError.server(statusCode, _) where statusCode == 404 || statusCode == 405 {
             return try await fallbackAutoRegister(email: email, code: code)
         }
+
+        let profile = try await networkClient.requestData(
+            UserAPI.person,
+            as: UserProfileDTO.self,
+            accessTokenOverride: tokenPayload.token
+        )
+        return AuthenticatedSession(
+            user: profile.toDomain(fallbackEmail: email),
+            accessToken: tokenPayload.token,
+            expiresAt: tokenPayload.expiresAtISO8601
+        )
     }
 
     func sendPasswordResetCode(email: String) async throws -> String {
-        let response = try await networkClient.request(
+        try await networkClient.requestMessage(
             AuthAPI.sendPasswordResetCode(email: email),
-            responseType: GenericNetworkResponseDTO<String>.self
+            defaultMessage: "验证码已发送到邮箱"
         )
-        if let code = response.code, code != 1000 && code != 200 {
-            throw NetworkError.server(statusCode: code, message: response.message ?? "操作失败")
-        }
-        return response.data ?? response.message ?? "验证码已发送到邮箱"
     }
 
     func resetPassword(email: String, code: String, newPassword: String) async throws {
-        let response = try await networkClient.request(
+        _ = try await networkClient.requestData(
             AuthAPI.updatePassword(email: email, code: code, newPassword: newPassword),
-            responseType: GenericNetworkResponseDTO<Bool>.self
+            as: Bool.self
         )
-        if let code = response.code, code != 1000 && code != 200 {
-            throw NetworkError.server(statusCode: code, message: response.message ?? "重置失败")
-        }
+    }
+
+    func logout(accessToken: String) async throws {
+        _ = try await networkClient.requestData(
+            UserAPI.logoff,
+            as: Bool.self,
+            accessTokenOverride: accessToken
+        )
     }
 
     // MARK: - Fallback Helpers
-
-    private func sendEmailCodeFallback(email: String) async throws -> String {
-        do {
-            let response = try await networkClient.request(
-                AuthAPI.sendRegisterCode(email: email),
-                responseType: GenericNetworkResponseDTO<String>.self
-            )
-            if response.code == 409 || response.message?.contains("已注册") == true {
-                return try await sendPasswordResetCode(email: email)
-            }
-            if let code = response.code, code != 1000 && code != 200 {
-                throw NetworkError.server(statusCode: code, message: response.message ?? "发送失败")
-            }
-            return response.data ?? response.message ?? "验证码已发送到邮箱"
-        } catch {
-            return try await sendPasswordResetCode(email: email)
-        }
-    }
 
     private func fallbackAutoRegister(email: String, code: String) async throws -> AuthenticatedSession {
         let autoPassword = UUID().uuidString

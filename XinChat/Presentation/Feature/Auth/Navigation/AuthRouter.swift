@@ -5,7 +5,7 @@ import Observation
 enum AuthRoute: Hashable {
     case passwordInput(account: String)
     case verifyCodeInput(email: String)
-//    case resetPassword(initialEmail: String)
+    case resetPassword(initialEmail: String)
 }
 
 /// 认证模块模态弹窗路由枚举。

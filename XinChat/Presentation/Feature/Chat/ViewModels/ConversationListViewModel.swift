@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// 会话列表页面 ViewModel。
+/// 会话列表页面 ViewModel（会话列表与未读总数的唯一数据源）。
 @Observable
 final class ConversationListViewModel {
     private let repository: ChatRepositoryProtocol
@@ -10,13 +10,23 @@ final class ConversationListViewModel {
     private let onUnreadCountChanged: (Int) -> Void
 
     private var realtimeObserver: UUID?
+    private var refreshTask: Task<Void, Never>?
     private var conversationsByID: [Int: Conversation] = [:]
     private var isFetching = false
     private var needsReload = false
 
     private(set) var items: [ConversationRowItem] = []
+    private(set) var isLoading: Bool = false
+    private(set) var hasLoadedOnce: Bool = false
     var errorMessage: String?
-    var isComposeAlertPresented: Bool = false
+
+    var isEmpty: Bool {
+        hasLoadedOnce && items.isEmpty && errorMessage == nil
+    }
+
+    var shouldShowFullScreenError: Bool {
+        items.isEmpty && errorMessage != nil && !isLoading
+    }
 
     init(
         repository: ChatRepositoryProtocol,
@@ -38,9 +48,7 @@ final class ConversationListViewModel {
 
     func onAppear() {
         startObservingRealtime()
-        Task { [weak self] in
-            await self?.refresh()
-        }
+        scheduleRefresh()
     }
 
     func refresh() async {
@@ -48,23 +56,38 @@ final class ConversationListViewModel {
             needsReload = true
             return
         }
+
         isFetching = true
-        defer { isFetching = false }
-
-        do {
-            let conversations = try await repository.fetchConversations()
-            conversationsByID = Dictionary(uniqueKeysWithValues: conversations.map { ($0.id, $0) })
-            items = conversations.map(ConversationRowItem.init)
-            let totalUnread = conversations.reduce(0) { $0 + $1.unreadCount }
-            onUnreadCountChanged(totalUnread)
-        } catch {
-            errorMessage = error.localizedDescription
+        let showInitialLoading = !hasLoadedOnce && items.isEmpty
+        if showInitialLoading {
+            isLoading = true
+        }
+        defer {
+            isFetching = false
+            isLoading = false
         }
 
-        if needsReload {
+        repeat {
             needsReload = false
-            await refresh()
-        }
+            do {
+                let fetched = try await repository.fetchConversations()
+                guard !Task.isCancelled else { return }
+                let sorted = Self.sortConversations(fetched)
+                conversationsByID = Dictionary(uniqueKeysWithValues: sorted.map { ($0.id, $0) })
+                items = sorted.map(ConversationRowItem.init)
+                hasLoadedOnce = true
+                errorMessage = nil
+                let totalUnread = sorted.reduce(0) { $0 + $1.unreadCount }
+                onUnreadCountChanged(totalUnread)
+            } catch is CancellationError {
+                return
+            } catch {
+                errorMessage = error.userMessage
+                // 失败后停止自动续拉，避免持续错误与密集实时事件引发死循环
+                needsReload = false
+                break
+            }
+        } while needsReload && !Task.isCancelled
     }
 
     func didSelectConversation(id: Int) {
@@ -73,11 +96,24 @@ final class ConversationListViewModel {
     }
 
     func didTapCompose() {
-        isComposeAlertPresented = true
+        router.switchToContacts()
     }
 
     func didTapRetry() {
-        Task { [weak self] in
+        scheduleRefresh()
+    }
+
+    func clearError() {
+        errorMessage = nil
+    }
+
+    private func scheduleRefresh() {
+        if isFetching {
+            needsReload = true
+            return
+        }
+        refreshTask?.cancel()
+        refreshTask = Task { [weak self] in
             await self?.refresh()
         }
     }
@@ -87,12 +123,21 @@ final class ConversationListViewModel {
         realtimeObserver = realtimeClient.observe { [weak self] event in
             switch event {
             case .connected, .friendshipChanged, .messageCreated, .conversationRead:
-                Task { [weak self] in
-                    await self?.refresh()
-                }
-            case .disconnected:
+                self?.scheduleRefresh()
+            case .disconnected, .unauthorized:
                 break
             }
+        }
+    }
+
+    private static func sortConversations(_ conversations: [Conversation]) -> [Conversation] {
+        conversations.sorted { lhs, rhs in
+            let lhsDate = TimeParser.parseISO8601(lhs.lastMessageAt) ?? .distantPast
+            let rhsDate = TimeParser.parseISO8601(rhs.lastMessageAt) ?? .distantPast
+            if lhsDate != rhsDate {
+                return lhsDate > rhsDate
+            }
+            return lhs.id > rhs.id
         }
     }
 }

@@ -15,19 +15,10 @@ struct LoginView: View {
         @Bindable var viewModel = viewModel
 
         VStack(alignment: .leading, spacing: 0) {
-            AppIconButton(systemName: "xmark", accessibilityLabel: "关闭", size: 36, iconSize: 20) {
-                isEmailFocused = false
-                viewModel.didTapClose()
-            }
-            .padding(.top, 12)
-            .padding(.leading, 18)
-
-            Text(viewModel.mode.title)
-                .font(.system(size: 28, weight: .bold))
-                .foregroundStyle(AppTheme.primaryText)
+            AppPageTitle(viewModel.mode.title)
                 .contentTransition(.opacity)
                 .animation(.easeInOut(duration: 0.2), value: viewModel.mode)
-                .padding(.top, 28)
+                .padding(.top, 76)
                 .padding(.horizontal, 28)
 
             UnderlineTextFieldView(
@@ -67,26 +58,19 @@ struct LoginView: View {
                 .sensoryFeedback(.impact(weight: .light), trigger: viewModel.mode)
 
                 Spacer()
-
             }
             .padding(.top, 18)
             .padding(.horizontal, 28)
 
             Spacer()
 
-            VStack(spacing: 20) {
-                AgreementView(
-                    isChecked: $viewModel.isAgreementChecked,
-                    shakeTrigger: viewModel.agreementShakeTrigger,
-                    onUserAgreementTapped: viewModel.didTapUserAgreement,
-                    onPrivacyPolicyTapped: viewModel.didTapPrivacyPolicy
-                )
-                .padding(.horizontal, 20)
-                
-                // 第三方登录暂时不需要
-                
-                // 本人已删除BrandFooterView
-            }
+            AgreementView(
+                isChecked: $viewModel.isAgreementChecked,
+                shakeTrigger: viewModel.agreementShakeTrigger,
+                onUserAgreementTapped: viewModel.didTapUserAgreement,
+                onPrivacyPolicyTapped: viewModel.didTapPrivacyPolicy
+            )
+            .padding(.horizontal, 20)
             .frame(maxWidth: .infinity)
             .padding(.bottom, 16)
         }
@@ -96,11 +80,10 @@ struct LoginView: View {
             isEmailFocused = false
         }
         .toolbar(.hidden, for: .navigationBar)
-        .toast(message: $viewModel.toastMessage)
-        .alert("提示", isPresented: $viewModel.alertMessage.isPresent) {
-            Button("知道了", role: .cancel) {}
-        } message: {
-            Text(viewModel.alertMessage ?? "")
+        .onDisappear {
+            viewModel.onDisappear()
         }
+        .toast(message: $viewModel.toastMessage)
+        .appAlert("提示", message: $viewModel.alertMessage)
     }
 }

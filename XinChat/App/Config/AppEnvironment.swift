@@ -7,19 +7,41 @@ enum ServerEnvironment: String, CaseIterable {
 
     var displayName: String {
         switch self {
-        case .dev:  return "开发环境"
+        case .dev: return "开发环境"
         case .stag: return "测试环境"
         case .prod: return "生产环境"
         }
     }
 
-    /// 各环境对应的基础服务器地址
+    /// 各环境对应的基础服务器地址，统一从按构建配置区分的 Info.plist 读取。
+    /// Debug 使用 Config/Info-Debug.plist（允许连接 HTTP 开发服务器，可在设置页切换环境）；
+    /// Release 使用 Config/Info-Release.plist（无 ATS 放宽，并强制要求 HTTPS）。
     var baseURL: URL {
+        #if DEBUG
         switch self {
-        case .dev:  return URL(string: "http://111.231.53.205:8080")!
-        case .stag: return URL(string: "http://111.231.53.205:8080")!
-        case .prod: return URL(string: "http://111.231.53.205:8080")!
+        case .dev:
+            return Self.configuredURL(for: "XinChatBaseURLDev")
+        case .stag:
+            return Self.configuredURL(for: "XinChatBaseURLStag")
+        case .prod:
+            return Self.configuredURL(for: "XinChatBaseURLProd")
         }
+        #else
+        return Self.configuredURL(for: "XinChatBaseURLProd")
+        #endif
+    }
+
+    private static func configuredURL(for key: String) -> URL {
+        guard let raw = Bundle.main.object(forInfoDictionaryKey: key) as? String,
+              let url = URL(string: raw),
+              let scheme = url.scheme?.lowercased(),
+              !scheme.isEmpty else {
+            preconditionFailure("Info.plist 缺少有效的 \(key) 配置")
+        }
+        #if !DEBUG
+        precondition(scheme == "https", "Release 构建的 \(key) 必须使用 HTTPS")
+        #endif
+        return url
     }
 }
 
@@ -49,6 +71,9 @@ enum AppEnvironment {
     #else
     /// 生产发布包强制锁定线上环境，不可被篡改
     static let current: ServerEnvironment = .prod
+
+    /// Release 构建禁止切换环境（保留方法以兼容跨配置共享的调用点）
+    static func switchTo(_ environment: ServerEnvironment) {}
     #endif
 
     /// REST API 根地址
@@ -58,9 +83,11 @@ enum AppEnvironment {
 
     /// WebSocket 实时通信地址
     static var chatWebSocketURL: URL {
-        var components = URLComponents(url: current.baseURL, resolvingAgainstBaseURL: false)!
+        guard var components = URLComponents(url: current.baseURL, resolvingAgainstBaseURL: false) else {
+            return current.baseURL.appending(path: "ws/chat")
+        }
         components.scheme = components.scheme == "https" ? "wss" : "ws"
         components.path = "/ws/chat"
-        return components.url!
+        return components.url ?? current.baseURL.appending(path: "ws/chat")
     }
 }

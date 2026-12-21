@@ -11,19 +11,33 @@ struct ConversationListView: View {
     var body: some View {
         @Bindable var viewModel = viewModel
 
-        List(viewModel.items) { item in
-            AppRowButton {
-                viewModel.didSelectConversation(id: item.id)
-            } label: {
-                ConversationRowView(item: item)
+        ZStack {
+            AppTheme.surface.ignoresSafeArea()
+
+            List(viewModel.items) { item in
+                AppRowButton {
+                    viewModel.didSelectConversation(id: item.id)
+                } label: {
+                    ConversationRowView(item: item)
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
             }
-            .listRowInsets(EdgeInsets())
-            .listRowSeparator(.hidden)
-        }
-        .listStyle(.plain)
-        .background(AppTheme.surface)
-        .refreshable {
-            await viewModel.refresh()
+            .listStyle(.plain)
+            .refreshable {
+                await viewModel.refresh()
+            }
+
+            if viewModel.isLoading {
+                ProgressView()
+                    .controlSize(.large)
+            } else if viewModel.shouldShowFullScreenError, let message = viewModel.errorMessage {
+                StateFeedbackView(message: message, actionTitle: "重试") {
+                    viewModel.didTapRetry()
+                }
+            } else if viewModel.isEmpty {
+                StateFeedbackView(message: "暂无消息\n点击右上角从联系人发起聊天")
+            }
         }
         .navigationTitle("消息")
         .toolbar {
@@ -42,18 +56,14 @@ struct ConversationListView: View {
         .onAppear {
             viewModel.onAppear()
         }
-        .alert("发起聊天", isPresented: $viewModel.isComposeAlertPresented) {
-            Button("知道了", role: .cancel) {}
-        } message: {
-            Text("可从联系人页面选择好友开始聊天")
-        }
-        .alert("加载失败", isPresented: $viewModel.errorMessage.isPresent) {
-            Button("重试") {
-                viewModel.didTapRetry()
-            }
-            Button("取消", role: .cancel) {}
-        } message: {
-            Text(viewModel.errorMessage ?? "")
-        }
+        .appAlert(
+            "加载失败",
+            message: Binding(
+                get: { viewModel.shouldShowFullScreenError ? nil : viewModel.errorMessage },
+                set: { if $0 == nil { viewModel.clearError() } }
+            ),
+            retryTitle: "重试",
+            onRetry: { viewModel.didTapRetry() }
+        )
     }
 }

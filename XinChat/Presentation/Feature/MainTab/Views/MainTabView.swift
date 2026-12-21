@@ -4,6 +4,7 @@ import SwiftUI
 struct MainTabView: View {
     @State private var viewModel: MainTabViewModel
     @State private var router = MainTabRouter()
+    @State private var dialogPresenter = AppDialogPresenter()
 
     private let currentUser: AuthenticatedUser
     private let factory: MainTabViewFactoring
@@ -35,9 +36,7 @@ struct MainTabView: View {
                             viewModel: factory.makeChatDetailViewModel(
                                 conversation: conversation,
                                 currentUserID: currentUser.id
-                            ) {
-                                router.popMessages()
-                            }
+                            )
                         )
                     }
                 }
@@ -67,9 +66,7 @@ struct MainTabView: View {
                             viewModel: factory.makeChatDetailViewModel(
                                 conversation: conversation,
                                 currentUserID: currentUser.id
-                            ) {
-                                router.popContacts()
-                            }
+                            )
                         )
                     }
                 }
@@ -94,16 +91,20 @@ struct MainTabView: View {
             .tag(MainTabItem.profile)
         }
         .tint(AppTheme.tint)
+        .appDialogHost(presenter: dialogPresenter)
         .sheet(item: $router.profileSheet) { sheet in
             switch sheet {
             case .settings:
-                ProfileSettingsSheetView {
-                    router.dismissProfileSheet()
-                }
+                ProfileSettingsSheetView(
+                    viewModel: factory.makeProfileSettingsViewModel { _ in
+                        router.dismissProfileSheet()
+                        onLogout()
+                    },
+                    onDismiss: {
+                        router.dismissProfileSheet()
+                    }
+                )
             }
-        }
-        .onAppear {
-            viewModel.onAppear()
         }
     }
 }

@@ -28,41 +28,32 @@ struct ContactsListView: View {
             case let .loaded(contacts, pendingRequestCount):
                 List {
                     Section {
-                        AppRowButton {
+                        AppNavigationRow(
+                            systemImage: "person.crop.circle.badge.plus",
+                            iconColor: AppTheme.tint,
+                            title: "新的朋友",
+                            badgeCount: pendingRequestCount,
+                            horizontalPadding: 0,
+                            height: 44
+                        ) {
                             viewModel.didTapFriendRequests()
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: "person.crop.circle.badge.plus")
-                                    .font(.system(size: 20))
-                                    .foregroundStyle(AppTheme.tint)
-
-                                Text("新的朋友")
-                                    .font(.system(size: 16))
-                                    .foregroundStyle(AppTheme.primaryText)
-
-                                Spacer()
-
-                                if pendingRequestCount > 0 {
-                                    Text("\(pendingRequestCount) 条待处理")
-                                        .font(.system(size: 14))
-                                        .foregroundStyle(Color.red)
-                                }
-
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(AppTheme.tertiaryText)
-                            }
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
                         }
                     }
 
                     Section {
-                        ForEach(contacts) { contact in
-                            AppRowButton {
-                                viewModel.didSelectContact(id: contact.id)
-                            } label: {
-                                ContactRowView(item: contact)
+                        if contacts.isEmpty {
+                            Text("暂无联系人，点击右上角添加好友")
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.secondaryText)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .padding(.vertical, 20)
+                        } else {
+                            ForEach(contacts) { contact in
+                                AppRowButton {
+                                    viewModel.didSelectContact(id: contact.id)
+                                } label: {
+                                    ContactRowView(item: contact)
+                                }
                             }
                         }
                     }
@@ -90,10 +81,6 @@ struct ContactsListView: View {
         .onAppear {
             viewModel.onAppear()
         }
-        .alert("无法创建聊天", isPresented: $viewModel.chatErrorMessage.isPresent) {
-            Button("知道了", role: .cancel) {}
-        } message: {
-            Text(viewModel.chatErrorMessage ?? "")
-        }
+        .appAlert("提示", message: $viewModel.chatErrorMessage)
     }
 }

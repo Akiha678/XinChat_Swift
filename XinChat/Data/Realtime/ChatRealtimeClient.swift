@@ -2,7 +2,7 @@ import Foundation
 
 /// 应用级 WebSocket 客户端：
 /// - 使用 Bearer Token 完成握手；
-/// - 断线后指数退避重连；
+/// - 握手失败/断线后指数退避重连，401/403 鉴权失败停止重连并广播 `.unauthorized`；
 /// - 心跳发现半开连接；
 /// - 将解码后的领域事件广播给订阅方。
 final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
@@ -15,6 +15,9 @@ final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
         let data: ChatMessageDTO
     }
 
+    private let urlProvider: () -> URL
+    private let decoder = JSONDecoder()
+
     private var observers: [UUID: (ChatRealtimeEvent) -> Void] = [:]
     private var webSocketTask: URLSessionWebSocketTask?
     private var receiveTask: Task<Void, Never>?
@@ -24,14 +27,30 @@ final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
     private var reconnectAttempt = 0
     private var shouldReconnect = false
     private var isConnected = false
+    private var sessionInstance: URLSession?
 
-    private lazy var session = URLSession(
-        configuration: .default,
-        delegate: self,
-        delegateQueue: nil
-    )
+    private var session: URLSession {
+        if let sessionInstance {
+            return sessionInstance
+        }
+        let created = URLSession(
+            configuration: .default,
+            delegate: self,
+            delegateQueue: nil
+        )
+        sessionInstance = created
+        return created
+    }
+
+    init(urlProvider: @escaping () -> URL = { AppEnvironment.chatWebSocketURL }) {
+        self.urlProvider = urlProvider
+        super.init()
+    }
 
     func connect(accessToken: String) {
+        if let currentToken = self.accessToken, currentToken != accessToken, webSocketTask != nil {
+            disconnect()
+        }
         self.accessToken = accessToken
         shouldReconnect = true
         guard webSocketTask == nil else { return }
@@ -41,6 +60,7 @@ final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
     func disconnect() {
         shouldReconnect = false
         accessToken = nil
+        reconnectAttempt = 0
         reconnectTask?.cancel()
         reconnectTask = nil
         stopHeartbeat()
@@ -50,6 +70,13 @@ final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
         webSocketTask = nil
         task?.cancel(with: .goingAway, reason: nil)
         updateConnected(false)
+    }
+
+    /// 断开连接并销毁 URLSession，打破 delegate 强引用循环（适用于非单例生命周期释放）。
+    func invalidate() {
+        disconnect()
+        sessionInstance?.invalidateAndCancel()
+        sessionInstance = nil
     }
 
     func reconnectIfNeeded() {
@@ -71,9 +98,22 @@ final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
         observers.removeValue(forKey: token)
     }
 
+    /// 处理连接任务结束事件（含握手阶段 401/403/断网/超时）。
+    func handleTaskCompletion(task: URLSessionWebSocketTask, statusCode: Int?, error: Error?) {
+        guard task === webSocketTask else { return }
+        if statusCode == 401 || statusCode == 403 {
+            disconnect()
+            notify(.unauthorized)
+            return
+        }
+        if error != nil {
+            handleConnectionLost(task)
+        }
+    }
+
     private func establishConnection() {
         guard shouldReconnect, let accessToken, webSocketTask == nil else { return }
-        var request = URLRequest(url: AppEnvironment.chatWebSocketURL)
+        var request = URLRequest(url: urlProvider())
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         request.timeoutInterval = 15
         let task = session.webSocketTask(with: request)
@@ -91,6 +131,7 @@ final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
                     handle(message)
                 }
             } catch {
+                guard !Task.isCancelled else { return }
                 handleConnectionLost(task)
             }
         }
@@ -107,12 +148,12 @@ final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
             data = nil
         }
         guard let data,
-              let header = try? JSONDecoder().decode(EventHeader.self, from: data) else { return }
+              let header = try? decoder.decode(EventHeader.self, from: data) else { return }
         switch header.type {
         case "message.created":
-            guard let envelope = try? JSONDecoder().decode(MessageEnvelope.self, from: data) else { return }
+            guard let envelope = try? decoder.decode(MessageEnvelope.self, from: data) else { return }
             notify(.messageCreated(envelope.data.toDomain()))
-        case "friendship.accepted":
+        case "friendship.accepted", "friend.request.changed":
             notify(.friendshipChanged)
         case "conversation.read":
             notify(.conversationRead)
@@ -182,7 +223,9 @@ final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
     }
 
     private func notify(_ event: ChatRealtimeEvent) {
-        observers.values.forEach { $0(event) }
+        // 快照后再分发，避免观察者在回调中移除订阅导致字典遍历期间被修改
+        let handlers = Array(observers.values)
+        handlers.forEach { $0(event) }
     }
 }
 
@@ -202,5 +245,17 @@ extension ChatRealtimeClient: URLSessionWebSocketDelegate {
         reason: Data?
     ) {
         Task { @MainActor [weak self] in self?.handleConnectionLost(webSocketTask) }
+    }
+
+    nonisolated func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didCompleteWithError error: Error?
+    ) {
+        guard let webSocketTask = task as? URLSessionWebSocketTask else { return }
+        let statusCode = (task.response as? HTTPURLResponse)?.statusCode
+        Task { @MainActor [weak self] in
+            self?.handleTaskCompletion(task: webSocketTask, statusCode: statusCode, error: error)
+        }
     }
 }

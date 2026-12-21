@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 个人中心基础页面，展示用户资料和常用功能入口。
 struct ProfileView: View {
+    @Environment(\.appDialogPresenter) private var appDialogPresenter
     @State private var viewModel: ProfileViewModel
 
     init(viewModel: @autoclosure @escaping () -> ProfileViewModel) {
@@ -17,10 +18,12 @@ struct ProfileView: View {
 
                 VStack(spacing: 0) {
                     ForEach(Array(viewModel.menuItems.enumerated()), id: \.element.id) { index, item in
-                        AppRowButton {
+                        AppNavigationRow(
+                            systemImage: item.systemImage,
+                            iconColor: item.iconColor,
+                            title: item.title
+                        ) {
                             viewModel.didTapMenuItem(item)
-                        } label: {
-                            menuRow(item: item)
                         }
 
                         if index < viewModel.menuItems.count - 1 {
@@ -43,17 +46,24 @@ struct ProfileView: View {
         .background(AppTheme.background.ignoresSafeArea())
         .navigationTitle("我的")
         .toast(message: $viewModel.toastMessage)
-        .appDialog(
-            isPresented: $viewModel.isLogoutConfirmationPresented,
-            title: "退出登录",
-            summary: "确定要退出当前账号吗？",
-            actions: [
-                .init("取消", role: .cancel) {},
-                .init("退出", role: .destructive) {
-                    viewModel.didConfirmLogout()
-                }
-            ]
-        )
+        .onChange(of: viewModel.isLogoutConfirmationPresented) { _, isPresented in
+            guard isPresented, let appDialogPresenter else { return }
+            appDialogPresenter.present(
+                AppDialogPresentation(
+                    title: "退出登录",
+                    summary: "确定要退出当前账号吗？",
+                    actions: [
+                        .init("取消", role: .cancel) {},
+                        .init("退出", role: .destructive) {
+                            viewModel.didConfirmLogout()
+                        }
+                    ],
+                    onDismiss: {
+                        viewModel.isLogoutConfirmationPresented = false
+                    }
+                )
+            )
+        }
     }
 
     private var profileCard: some View {
@@ -83,26 +93,14 @@ struct ProfileView: View {
         .background(AppTheme.surface)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
+}
 
-    private func menuRow(item: ProfileMenuItem) -> some View {
-        HStack(spacing: 13) {
-            Image(systemName: item.systemImage)
-                .font(.system(size: 18))
-                .foregroundStyle(item.iconColor)
-                .frame(width: 24, height: 24)
-
-            Text(item.title)
-                .font(.system(size: 16))
-                .foregroundStyle(AppTheme.primaryText)
-
-            Spacer()
-
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(AppTheme.tertiaryText)
+private extension ProfileMenuItem {
+    var iconColor: Color {
+        switch self {
+        case .favorites: return .yellow
+        case .files: return .blue
+        case .settings: return .gray
         }
-        .padding(.horizontal, 16)
-        .frame(height: 54)
-        .contentShape(Rectangle())
     }
 }

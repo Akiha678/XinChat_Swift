@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 仅 Debug 构建允许访问 HTTP 开发服务器；Release 配置不包含任何 ATS 放宽。 -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+	<!-- 各环境 REST 根地址，生产地址必须为 HTTPS/WSS 域名，发布前替换占位域名。 -->
+	<key>XinChatBaseURLDev</key>
+	<string>http://111.231.53.205:8080</string>
+	<key>XinChatBaseURLStag</key>
+	<string>http://111.231.53.205:8080</string>
+	<key>XinChatBaseURLProd</key>
+	<string>https://api.xinchat.example.com</string>
+</dict>
+</plist>

@@ -38,14 +38,23 @@ struct LoginViewModelTests {
         let router = SpyAuthRouter()
         let viewModel = LoginViewModel(repository: repo, router: router)
 
-        viewModel.email = "alice@example.com"
-        viewModel.isAgreementChecked = true
-        viewModel.didTapPrimaryAction()
-
-        try? await Task.sleep(for: .milliseconds(50))
+        await viewModel.sendVerificationCode(email: "alice@example.com")
 
         #expect(repo.lastRequestedEmail == "alice@example.com")
         #expect(viewModel.toastMessage == "验证码已发送至邮箱")
         #expect(router.pushedRoutes == [.verifyCodeInput(email: "alice@example.com")])
+    }
+
+    @Test("Verification code ignores CancellationError without showing alert")
+    func verificationCodeIgnoresCancellation() async {
+        let repo = MockAuthRepository()
+        repo.sendEmailCodeResult = .failure(CancellationError())
+        let router = SpyAuthRouter()
+        let viewModel = LoginViewModel(repository: repo, router: router)
+
+        await viewModel.sendVerificationCode(email: "alice@example.com")
+
+        #expect(viewModel.alertMessage == nil)
+        #expect(router.pushedRoutes.isEmpty)
     }
 }

@@ -10,60 +10,80 @@ final class VerifyCodeInputViewModel {
     private let repository: AuthRepositoryProtocol
     private let router: AuthRouting
     private let onAuthenticated: (AuthenticatedSession) -> Void
-    private var countdownTask: Task<Void, Never>?
+    private let countdownTimer = CountdownTimer()
+    private var countdownStarted = false
+    private var submitTask: Task<Void, Never>?
+    private var resendTask: Task<Void, Never>?
 
     var code: String = ""
-    private(set) var remainingSeconds: Int = 60
+    private(set) var remainingSeconds: Int
     private(set) var isSubmitting: Bool = false
+    private(set) var isResending: Bool = false
     var toastMessage: String?
     var errorMessage: String?
     var shouldRefocusCode: Bool = false
 
     var canResend: Bool {
-        remainingSeconds <= 0 && !isSubmitting
+        remainingSeconds <= 0 && !isSubmitting && !isResending
     }
 
     init(
         email: String,
         repository: AuthRepositoryProtocol,
         router: AuthRouting,
+        initialRemainingSeconds: Int = 60,
         onAuthenticated: @escaping (AuthenticatedSession) -> Void
     ) {
         self.email = email
         self.repository = repository
         self.router = router
+        self.remainingSeconds = initialRemainingSeconds
         self.onAuthenticated = onAuthenticated
     }
 
     func onAppear() {
-        if countdownTask == nil && remainingSeconds > 0 {
-            startCountdown()
+        if !countdownStarted && remainingSeconds > 0 {
+            countdownStarted = true
+            startCountdown(from: remainingSeconds)
         }
     }
 
     func onDisappear() {
-        countdownTask?.cancel()
-        countdownTask = nil
+        cancelAllTasks()
+    }
+
+    func didHandleRefocus() {
+        shouldRefocusCode = false
     }
 
     func didTapBack() {
-        countdownTask?.cancel()
+        cancelAllTasks()
         router.pop()
     }
 
     func didTapResend() {
         guard canResend else { return }
-        remainingSeconds = 60
-        startCountdown()
+        resendTask?.cancel()
+        resendTask = Task { [weak self] in
+            await self?.resendCode()
+        }
+    }
 
-        Task { [weak self] in
-            guard let self else { return }
-            do {
-                let message = try await repository.sendEmailCode(email: email)
-                toastMessage = message
-            } catch {
-                toastMessage = error.localizedDescription
-            }
+    func resendCode() async {
+        guard canResend else { return }
+        isResending = true
+        defer { isResending = false }
+
+        do {
+            let message = try await repository.sendEmailCode(email: email)
+            guard !Task.isCancelled else { return }
+            toastMessage = message
+            countdownStarted = true
+            startCountdown(from: 60)
+        } catch is CancellationError {
+            return
+        } catch {
+            toastMessage = error.userMessage
         }
     }
 
@@ -73,35 +93,46 @@ final class VerifyCodeInputViewModel {
             code = filtered
         }
         if filtered.count == codeLength && !isSubmitting {
-            Task { [weak self] in
+            submitTask?.cancel()
+            submitTask = Task { [weak self] in
                 await self?.submitCode(filtered)
             }
         }
     }
 
-    private func startCountdown() {
-        countdownTask?.cancel()
-        countdownTask = Task { [weak self] in
-            while let self, !Task.isCancelled, remainingSeconds > 0 {
-                try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled else { return }
-                remainingSeconds = max(remainingSeconds - 1, 0)
-            }
-        }
-    }
-
-    private func submitCode(_ submittedCode: String) async {
+    func submitCode(_ submittedCode: String) async {
+        guard !isSubmitting else { return }
         isSubmitting = true
         defer { isSubmitting = false }
 
         do {
             let session = try await repository.loginByEmail(email: email, code: submittedCode)
-            countdownTask?.cancel()
+            guard !Task.isCancelled else { return }
+            countdownTimer.cancel()
+            countdownStarted = false
             onAuthenticated(session)
+        } catch is CancellationError {
+            return
         } catch {
             code = ""
-            errorMessage = error.localizedDescription
+            errorMessage = error.userMessage
             shouldRefocusCode = true
+        }
+    }
+
+    private func cancelAllTasks() {
+        countdownTimer.cancel()
+        countdownStarted = false
+        submitTask?.cancel()
+        submitTask = nil
+        resendTask?.cancel()
+        resendTask = nil
+    }
+
+    private func startCountdown(from seconds: Int) {
+        remainingSeconds = max(seconds, 0)
+        countdownTimer.start(seconds: remainingSeconds) { [weak self] value in
+            self?.remainingSeconds = value
         }
     }
 }

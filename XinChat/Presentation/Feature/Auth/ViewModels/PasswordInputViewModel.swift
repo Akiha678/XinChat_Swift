@@ -9,6 +9,7 @@ final class PasswordInputViewModel {
     private let router: AuthRouting
     private let onSwitchToVerifyCode: () -> Void
     private let onAuthenticated: (AuthenticatedSession) -> Void
+    private var loginTask: Task<Void, Never>?
 
     var password: String = ""
     private(set) var isLoading: Bool = false
@@ -33,35 +34,55 @@ final class PasswordInputViewModel {
         self.onAuthenticated = onAuthenticated
     }
 
+    func onDisappear() {
+        loginTask?.cancel()
+        loginTask = nil
+    }
+
     func didTapBack() {
+        loginTask?.cancel()
+        loginTask = nil
         router.pop()
     }
 
     func didTapSwitchToVerifyCode() {
+        loginTask?.cancel()
+        loginTask = nil
         onSwitchToVerifyCode()
         router.pop()
     }
 
-//    func didTapFindAccount() {
-//        router.push(.resetPassword(initialEmail: account))
-//    }
+    func didTapForgotPassword() {
+        loginTask?.cancel()
+        loginTask = nil
+        router.push(.resetPassword(initialEmail: account))
+    }
+
+    func didHandleRefocus() {
+        shouldRefocusPassword = false
+    }
 
     func didTapLogin() {
         guard !password.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !isLoading else { return }
-        Task { [weak self] in
+        loginTask?.cancel()
+        loginTask = Task { [weak self] in
             await self?.performLogin()
         }
     }
 
-    private func performLogin() async {
+    func performLogin() async {
+        guard !isLoading else { return }
         isLoading = true
         defer { isLoading = false }
 
         do {
             let session = try await repository.login(username: account, password: password)
+            guard !Task.isCancelled else { return }
             onAuthenticated(session)
+        } catch is CancellationError {
+            return
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = error.userMessage
             shouldRefocusPassword = true
         }
     }

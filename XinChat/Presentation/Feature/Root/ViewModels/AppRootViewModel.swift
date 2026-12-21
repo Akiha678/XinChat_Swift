@@ -7,20 +7,25 @@ enum AppRootScreen: Equatable, Sendable {
     case main(AuthenticatedUser)
 }
 
-/// 应用根容器 ViewModel，负责会话恢复、登录/登出状态流转与前后台切换重连。
+/// 应用根容器 ViewModel，负责会话恢复、登录/登出、401 失效处理与前后台切换重连。
 @Observable
 final class AppRootViewModel {
     private let sessionManager: SessionManagerProtocol
     private let realtimeClient: ChatRealtimeClientProtocol
+    private let revokeRemoteSession: (String) async -> Void
+    private var realtimeObserver: UUID?
 
     private(set) var screen: AppRootScreen
+    var sessionExpiredToast: String?
 
     init(
         sessionManager: SessionManagerProtocol,
-        realtimeClient: ChatRealtimeClientProtocol
+        realtimeClient: ChatRealtimeClientProtocol,
+        revokeRemoteSession: @escaping (String) async -> Void = { _ in }
     ) {
         self.sessionManager = sessionManager
         self.realtimeClient = realtimeClient
+        self.revokeRemoteSession = revokeRemoteSession
 
         if sessionManager.isAuthenticated,
            let user = sessionManager.currentUser,
@@ -30,18 +35,44 @@ final class AppRootViewModel {
         } else {
             self.screen = .auth
         }
+
+        realtimeObserver = realtimeClient.observe { [weak self] event in
+            if case .unauthorized = event {
+                self?.handleSessionExpired()
+            }
+        }
+    }
+
+    deinit {
+        if let realtimeObserver {
+            realtimeClient.removeObserver(realtimeObserver)
+        }
     }
 
     func handleAuthenticated(_ session: AuthenticatedSession) {
         guard sessionManager.signIn(session) else { return }
+        sessionExpiredToast = nil
         realtimeClient.connect(accessToken: session.accessToken)
         screen = .main(session.user)
     }
 
     func handleSignOut() {
+        let token = sessionManager.accessToken
         realtimeClient.disconnect()
         sessionManager.signOut()
         screen = .auth
+        // 本地会话立即清理，同时异步通知服务端吊销令牌，避免令牌在服务端继续有效
+        if let token {
+            Task { [weak self] in
+                await self?.revokeRemoteSession(token)
+            }
+        }
+    }
+
+    func handleSessionExpired() {
+        guard case .main = screen else { return }
+        handleSignOut()
+        sessionExpiredToast = "登录状态已失效，请重新登录"
     }
 
     func handleDidBecomeActive() {

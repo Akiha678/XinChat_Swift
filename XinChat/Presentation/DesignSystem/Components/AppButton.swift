@@ -1,41 +1,7 @@
-//
-//  Button.swift
-//  XinChat
-//
-//  Created by SeanChen on 2026/12/12.
-//
-//  设计系统统一按钮。业务页面禁止直接使用 SwiftUI 原生 Button（系统弹窗 alert 除外），
-//  统一通过 AppButton / AppIconButton / AppRowButton 构建，保证视觉与交互一致。
-//
-
 import SwiftUI
 
-// MARK: - 按压反馈
-
-/// 统一按压反馈：轻微缩放 + 透明度变化，所有按钮共用同一手感。
-struct AppPressableButtonStyle: ButtonStyle {
-    var pressedScale: CGFloat = 0.97
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? pressedScale : 1)
-            .opacity(configuration.isPressed ? 0.8 : 1)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
-    }
-}
-
-/// 列表行专用按压反馈：仅改变透明度，避免整行缩放带来的排版抖动。
-struct AppRowButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed ? 0.6 : 1)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
-    }
-}
-
-// MARK: - 文字按钮
-
 /// 带标题（可选图标）的标准按钮。
+/// 业务页面禁止直接使用 SwiftUI 原生 Button（系统弹窗 alert 除外），统一通过设计系统按钮构建。
 ///
 /// 用法：
 /// ```swift
@@ -128,7 +94,7 @@ struct AppButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(AppPressableButtonStyle())
-        .disabled(!isEnabled)
+        .disabled(!isEnabled || isLoading)
     }
 
     // MARK: 内容
@@ -237,121 +203,5 @@ struct AppButton: View {
         let fontSize: CGFloat
         let iconSize: CGFloat
         let fontWeight: Font.Weight
-    }
-}
-
-// MARK: - 图标按钮
-
-/// 纯图标按钮，用于导航返回、关闭、清空输入、显隐密码、工具栏等场景。
-struct AppIconButton: View {
-    /// 图标配色语义。
-    enum Style {
-        /// 品牌色。
-        case brand
-        /// 主文字色。
-        case primary
-        /// 次要文字色。
-        case secondary
-        /// 弱文字色。
-        case tertiary
-        /// 危险操作。
-        case destructive
-    }
-
-    private let systemName: String
-    private let accessibilityLabel: String
-    private let size: CGFloat
-    private let iconSize: CGFloat
-    private let weight: Font.Weight
-    private let style: Style
-    private let isEnabled: Bool
-    private let action: () -> Void
-
-    /// - Parameters:
-    ///   - systemName: SF Symbols 图标名。
-    ///   - accessibilityLabel: 无障碍标签，必填。
-    ///   - size: 点击热区边长，默认 36。
-    ///   - iconSize: 图标字号，默认 18。
-    ///   - weight: 图标字重，默认 `.regular`。
-    ///   - style: 图标配色语义，默认 `.primary`。
-    ///   - isEnabled: 是否可用。
-    ///   - action: 点击回调。
-    init(
-        systemName: String,
-        accessibilityLabel: String,
-        size: CGFloat = 36,
-        iconSize: CGFloat = 18,
-        weight: Font.Weight = .regular,
-        style: Style = .primary,
-        isEnabled: Bool = true,
-        action: @escaping () -> Void
-    ) {
-        self.systemName = systemName
-        self.accessibilityLabel = accessibilityLabel
-        self.size = size
-        self.iconSize = iconSize
-        self.weight = weight
-        self.style = style
-        self.isEnabled = isEnabled
-        self.action = action
-    }
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: iconSize, weight: weight))
-                .foregroundStyle(color)
-                .frame(width: size, height: size)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(AppPressableButtonStyle())
-        .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.4)
-        .accessibilityLabel(accessibilityLabel)
-    }
-
-    private var color: Color {
-        switch style {
-        case .brand:
-            return AppTheme.tint
-        case .primary:
-            return AppTheme.primaryText
-        case .secondary:
-            return AppTheme.secondaryText
-        case .tertiary:
-            return AppTheme.tertiaryText
-        case .destructive:
-            return .red
-        }
-    }
-}
-
-// MARK: - 整行点击容器
-
-/// 整行可点击容器：用于列表行、菜单行等以内容为主体的点击区域。
-///
-/// 用法：
-/// ```swift
-/// AppRowButton {
-///     viewModel.didTapMenuItem(item)
-/// } label: {
-///     menuRow(item: item)
-/// }
-/// ```
-struct AppRowButton<Label: View>: View {
-    private let action: () -> Void
-    private let label: Label
-
-    init(action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
-        self.action = action
-        self.label = label()
-    }
-
-    var body: some View {
-        Button(action: action) {
-            label
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(AppRowButtonStyle())
     }
 }

@@ -45,6 +45,13 @@ struct AuthCoordinatorView: View {
                                 onAuthenticated: onAuthenticated
                             )
                         )
+                    case let .resetPassword(initialEmail):
+                        ResetPasswordView(
+                            viewModel: factory.makeResetPasswordViewModel(
+                                initialEmail: initialEmail,
+                                router: router
+                            )
+                        )
                     }
                 }
         }

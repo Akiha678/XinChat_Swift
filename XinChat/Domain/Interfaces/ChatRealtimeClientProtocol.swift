@@ -4,6 +4,7 @@ import Foundation
 enum ChatRealtimeEvent: Sendable {
     case connected
     case disconnected
+    case unauthorized
     case messageCreated(ChatMessage)
     case friendshipChanged
     case conversationRead

@@ -14,12 +14,6 @@ nonisolated struct FriendRequestReceipt: Equatable, Sendable {
     let id: Int
 }
 
-/// 会话已读回执。
-nonisolated struct ReadConversationReceipt: Equatable, Sendable {
-    let conversationId: Int
-    let lastReadMessageId: Int?
-}
-
 /// 好友申请领域实体。
 nonisolated struct FriendRequest: Equatable, Hashable, Identifiable, Sendable {
     let id: Int

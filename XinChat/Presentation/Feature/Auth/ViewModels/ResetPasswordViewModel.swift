@@ -6,12 +6,15 @@ import Observation
 final class ResetPasswordViewModel {
     private let repository: AuthRepositoryProtocol
     private let router: AuthRouting
-    private var countdownTask: Task<Void, Never>?
+    private let countdownTimer = CountdownTimer()
+    private var sendCodeTask: Task<Void, Never>?
+    private var submitTask: Task<Void, Never>?
 
     var email: String
     var code: String = ""
     var newPassword: String = ""
     private(set) var remainingSeconds: Int = 0
+    private(set) var isSendingCode: Bool = false
     private(set) var isSubmitting: Bool = false
     var toastMessage: String?
     var errorMessage: String?
@@ -21,10 +24,15 @@ final class ResetPasswordViewModel {
         remainingSeconds > 0
     }
 
+    var canRequestCode: Bool {
+        !isCountingDown && !isSendingCode
+    }
+
     var isSubmitEnabled: Bool {
         EmailValidator.isValid(email)
-            && !EmailValidator.normalize(code).isEmpty
+            && code.count == 4
             && newPassword.count >= 6
+            && newPassword.count <= 72
             && !isSubmitting
     }
 
@@ -39,34 +47,49 @@ final class ResetPasswordViewModel {
     }
 
     func onDisappear() {
-        countdownTask?.cancel()
-        countdownTask = nil
+        cancelAllTasks()
     }
 
     func didTapBack() {
-        countdownTask?.cancel()
+        cancelAllTasks()
         router.pop()
     }
 
+    func didUpdateCode(_ newValue: String) {
+        let filtered = String(newValue.filter(\.isWholeNumber).prefix(4))
+        if filtered != code {
+            code = filtered
+        }
+    }
+
     func didTapGetCode() {
-        guard !isCountingDown else { return }
+        guard canRequestCode else { return }
+        sendCodeTask?.cancel()
+        sendCodeTask = Task { [weak self] in
+            await self?.requestResetCode()
+        }
+    }
+
+    func requestResetCode() async {
+        guard canRequestCode else { return }
         let normalizedEmail = EmailValidator.normalize(email)
         guard EmailValidator.isValid(normalizedEmail) else {
             toastMessage = "请输入有效的邮箱地址"
             return
         }
 
-        remainingSeconds = 60
-        startCountdown()
+        isSendingCode = true
+        defer { isSendingCode = false }
 
-        Task { [weak self] in
-            guard let self else { return }
-            do {
-                let message = try await repository.sendPasswordResetCode(email: normalizedEmail)
-                toastMessage = message
-            } catch {
-                toastMessage = error.localizedDescription
-            }
+        do {
+            let message = try await repository.sendPasswordResetCode(email: normalizedEmail)
+            guard !Task.isCancelled else { return }
+            toastMessage = message
+            startCountdown()
+        } catch is CancellationError {
+            return
+        } catch {
+            toastMessage = error.userMessage
         }
     }
 
@@ -76,37 +99,50 @@ final class ResetPasswordViewModel {
         let normalizedCode = EmailValidator.normalize(code)
         let password = newPassword
 
-        Task { [weak self] in
+        submitTask?.cancel()
+        submitTask = Task { [weak self] in
             await self?.submitReset(email: normalizedEmail, code: normalizedCode, password: password)
         }
     }
 
     func didConfirmSuccess() {
         isSuccessAlertPresented = false
-        countdownTask?.cancel()
+        cancelAllTasks()
         router.pop()
     }
 
-    private func startCountdown() {
-        countdownTask?.cancel()
-        countdownTask = Task { [weak self] in
-            while let self, !Task.isCancelled, remainingSeconds > 0 {
-                try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled else { return }
-                remainingSeconds = max(remainingSeconds - 1, 0)
-            }
-        }
+    func clearError() {
+        errorMessage = nil
     }
 
-    private func submitReset(email: String, code: String, password: String) async {
+    func submitReset(email: String, code: String, password: String) async {
+        guard !isSubmitting else { return }
         isSubmitting = true
         defer { isSubmitting = false }
 
         do {
             try await repository.resetPassword(email: email, code: code, newPassword: password)
+            guard !Task.isCancelled else { return }
             isSuccessAlertPresented = true
+        } catch is CancellationError {
+            return
         } catch {
-            errorMessage = error.localizedDescription
+            errorMessage = error.userMessage
+        }
+    }
+
+    private func cancelAllTasks() {
+        countdownTimer.cancel()
+        sendCodeTask?.cancel()
+        sendCodeTask = nil
+        submitTask?.cancel()
+        submitTask = nil
+    }
+
+    private func startCountdown() {
+        remainingSeconds = 60
+        countdownTimer.start(seconds: 60) { [weak self] value in
+            self?.remainingSeconds = value
         }
     }
 }

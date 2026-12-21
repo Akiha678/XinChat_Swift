@@ -41,7 +41,7 @@ XinChat is an open-source iOS messaging app structured with enterprise-grade **C
 | Language | Swift | Application logic with Swift Concurrency |
 | UI | SwiftUI | Pure declarative screens, haptics, and navigation |
 | State | Observation (`@Observable`) | Reactive ViewModel state |
-| Networking | Alamofire 5.12.0 | HTTP requests, validation, and DTO `async/await` decoding |
+| Networking | Alamofire 5.12.2 | HTTP requests, validation, and DTO `async/await` decoding |
 | Realtime | URLSessionWebSocketTask | Push events, heartbeat, and exponential backoff reconnect |
 | Secure storage | Keychain Services | Access token storage |
 | Architecture | Clean Architecture + MVVM | Strict Domain / Data / Presentation boundaries & factory DI |
@@ -74,7 +74,7 @@ XinChat/
 ├── Domain/                                  # Pure domain layer (zero UI/networking dependencies)
 │   ├── Entities/                            # AuthEntities, ChatEntities
 │   ├── Interfaces/                          # Repository / Session / Realtime protocols
-│   └── Utilities/                           # EmailValidator
+│   └── Utils/                               # EmailValidator, TimeParser
 ├── Data/                                    # Data implementations
 │   ├── DTOs/                                # AuthDTOs, ChatDTOs (+ domain mapping)
 │   ├── Network/                             # APIEndpoint, AuthAPI, ChatAPI, NetworkClient, NetworkError
@@ -83,8 +83,8 @@ XinChat/
 │   └── Storage/                             # KeychainStore, SessionManager
 ├── Presentation/                            # Presentation layer
 │   ├── DesignSystem/                        # Theme, Components, Extensions
-│   └── Scenes/                              # Root, Auth, MainTab, Chat, Contacts, Profile
-│       └── <Scene>/                         # Models / Navigation / ViewModels / Views
+│   └── Feature/                             # Root, Auth, MainTab, Chat, Contacts, Profile
+│       └── <Feature>/                       # Models / Navigation / ViewModels / Views
 └── Resources/                               # Assets.xcassets, Info.plist
 XinChatTests/                                # Mirrored unit test suite (Domain / Data / Presentation / Mocks)
 ```
