@@ -34,3 +34,4 @@ buildServer.json
 .workbuddy-ai/*
 .vscode/*
 .swiftlint.yml
+.lingma
