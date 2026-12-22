@@ -1,6 +1,6 @@
 import Foundation
 
-/// 通用页面加载状态，供搜索、列表等页面复用。
+/// 通用页面加载状态
 nonisolated enum LoadState: Equatable, Sendable {
     case idle
     case loading

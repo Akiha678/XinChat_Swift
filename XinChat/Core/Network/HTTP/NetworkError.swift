@@ -1,7 +1,7 @@
 import Foundation
 
 /// 网络层对外暴露的统一错误类型，避免业务层依赖 Alamofire 的具体错误。
-enum NetworkError: LocalizedError, Sendable, UserFacingError {
+nonisolated enum NetworkError: LocalizedError, Sendable, UserFacingError, Equatable {
     /// 响应对象或响应内容不符合预期。
     case invalidResponse
     /// 服务端返回非成功状态码。
@@ -33,6 +33,20 @@ enum NetworkError: LocalizedError, Sendable, UserFacingError {
             default:
                 return error.localizedDescription
             }
+        }
+    }
+
+    /// 传输错误只比较 URLError 错误码，便于测试断言与错误归类。
+    static func == (lhs: NetworkError, rhs: NetworkError) -> Bool {
+        switch (lhs, rhs) {
+        case (.invalidResponse, .invalidResponse):
+            return true
+        case let (.server(lhsCode, lhsMessage), .server(rhsCode, rhsMessage)):
+            return lhsCode == rhsCode && lhsMessage == rhsMessage
+        case let (.transport(lhsError), .transport(rhsError)):
+            return lhsError.code == rhsError.code
+        default:
+            return false
         }
     }
 }

@@ -79,6 +79,13 @@ final class AppRootViewModel {
         sessionExpiredToast = "登录状态已失效，请重新登录"
     }
 
+    /// 个人中心刷新到最新资料后，同步持久化会话并更新根界面展示的用户信息。
+    func handleProfileUpdated(_ user: AuthenticatedUser) {
+        guard case .main = screen else { return }
+        sessionManager.updateCurrentUser(user)
+        screen = .main(user)
+    }
+
     func handleDidBecomeActive() {
         realtimeClient.reconnectIfNeeded()
     }

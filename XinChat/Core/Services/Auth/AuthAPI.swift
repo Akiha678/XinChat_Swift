@@ -1,6 +1,4 @@
-import Alamofire
-
-/// 认证模块接口集合（严格对齐 API.md 与扩展端点）。
+/// 认证模块接口集合
 enum AuthAPI: APIEndpoint {
     case login(username: String, password: String)
     case sendEmailLoginCode(email: String)
@@ -25,7 +23,7 @@ enum AuthAPI: APIEndpoint {
     var method: HTTPMethod { .post }
     var requiresAuthentication: Bool { false }
 
-    var parameters: Parameters? {
+    var parameters: HTTPParameters? {
         switch self {
         case let .login(username, password):
             ["username": username, "password": password]

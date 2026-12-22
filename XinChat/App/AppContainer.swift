@@ -9,18 +9,28 @@ final class AppContainer {
     let sessionManager: SessionManagerProtocol
     let authService: AuthServiceProtocol
     let chatService: ChatServiceProtocol
+    let contactService: ContactServiceProtocol
+    let profileService: ProfileServiceProtocol
     let realtimeClient: ChatRealtimeClientProtocol
     private let networkClient: NetworkClient
 
     private init() {
         let session = SessionManager()
         let client = NetworkClient(tokenProvider: { session.accessToken })
+        let profileService = ProfileService(networkClient: client)
 
         self.sessionManager = session
         self.networkClient = client
-        self.authService = AuthService(networkClient: client)
+        self.profileService = profileService
+        self.authService = AuthService(networkClient: client, profileService: profileService)
         self.chatService = ChatService(networkClient: client)
+        self.contactService = ContactService(networkClient: client)
         self.realtimeClient = ChatRealtimeClient()
+    }
+
+    /// 轻量请求触发网络权限弹窗
+    func triggerSystemNetworkPermission() {
+        networkClient.triggerSystemNetworkPermission()
     }
 
     func makeRootView() -> AppRootView {
@@ -40,8 +50,15 @@ final class AppContainer {
             makeAuthView: { onAuthenticated in
                 AuthCoordinatorView(container: self, onAuthenticated: onAuthenticated)
             },
-            makeMainTabView: { user, onLogout in
-                MainTabView(currentUser: user, container: self, onLogout: onLogout)
+            makeMainTabView: { [weak viewModel] user, onLogout in
+                MainTabView(
+                    currentUser: user,
+                    container: self,
+                    onLogout: onLogout,
+                    onProfileUpdated: { updated in
+                        viewModel?.handleProfileUpdated(updated)
+                    }
+                )
             }
         )
     }
@@ -123,19 +140,20 @@ final class AppContainer {
 
     func makeContactsListViewModel(router: MainTabRouting) -> ContactsListViewModel {
         ContactsListViewModel(
-            service: chatService,
+            contactService: contactService,
+            chatService: chatService,
             realtimeClient: realtimeClient,
             router: router
         )
     }
 
     func makeAddFriendViewModel(router: MainTabRouting) -> AddFriendViewModel {
-        AddFriendViewModel(service: chatService, router: router)
+        AddFriendViewModel(service: contactService, router: router)
     }
 
     func makeFriendRequestsViewModel(router: MainTabRouting) -> FriendRequestsViewModel {
         FriendRequestsViewModel(
-            service: chatService,
+            service: contactService,
             router: router,
             realtimeClient: realtimeClient
         )
@@ -144,9 +162,16 @@ final class AppContainer {
     func makeProfileViewModel(
         user: AuthenticatedUser,
         router: MainTabRouting,
-        onLogout: @escaping () -> Void
+        onLogout: @escaping () -> Void,
+        onProfileUpdated: @escaping (AuthenticatedUser) -> Void
     ) -> ProfileViewModel {
-        ProfileViewModel(user: user, router: router, onLogout: onLogout)
+        ProfileViewModel(
+            user: user,
+            service: profileService,
+            router: router,
+            onLogout: onLogout,
+            onProfileUpdated: onProfileUpdated
+        )
     }
 
     func makeProfileSettingsViewModel(

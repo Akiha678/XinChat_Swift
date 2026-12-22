@@ -259,3 +259,26 @@ extension ChatRealtimeClient: URLSessionWebSocketDelegate {
         }
     }
 }
+
+// MARK: - WebSocket 事件载荷
+
+/// WebSocket `message.created` 事件载荷，对齐服务端 `ChatMessageResponse`。
+nonisolated struct ChatMessageDTO: Decodable, Sendable {
+    let id: Int
+    let conversationId: Int
+    let senderId: Int
+    let content: String
+    let type: String
+    let createdAt: String
+
+    func toModel() -> ChatMessage {
+        ChatMessage(
+            id: id,
+            conversationId: conversationId,
+            senderId: senderId,
+            content: content,
+            type: type,
+            createdAt: createdAt
+        )
+    }
+}

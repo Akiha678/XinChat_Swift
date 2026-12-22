@@ -9,16 +9,19 @@ struct MainTabView: View {
     private let currentUser: AuthenticatedUser
     private let container: AppContainer
     private let onLogout: () -> Void
+    private let onProfileUpdated: (AuthenticatedUser) -> Void
 
     init(
         currentUser: AuthenticatedUser,
         container: AppContainer,
-        onLogout: @escaping () -> Void
+        onLogout: @escaping () -> Void,
+        onProfileUpdated: @escaping (AuthenticatedUser) -> Void
     ) {
         _viewModel = State(initialValue: container.makeMainTabViewModel())
         self.currentUser = currentUser
         self.container = container
         self.onLogout = onLogout
+        self.onProfileUpdated = onProfileUpdated
     }
 
     var body: some View {
@@ -81,7 +84,8 @@ struct MainTabView: View {
                     viewModel: container.makeProfileViewModel(
                         user: currentUser,
                         router: router,
-                        onLogout: onLogout
+                        onLogout: onLogout,
+                        onProfileUpdated: onProfileUpdated
                     )
                 )
             }

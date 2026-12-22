@@ -10,7 +10,7 @@
 
 ## Overview
 
-XinChat is an open-source iOS messaging app built with a lightweight, approachable **simple MVVM + SwiftUI** architecture: `Models` (plain data models), `Services` (API definitions, DTO-to-model mapping, networking, WebSocket, and secure local storage), `ViewModels` (screen state and business logic), and `Views` (SwiftUI screens and `DesignSystem` components). `AppContainer` creates the services and injects them into ViewModels, with zero `UIKit` dependencies.
+XinChat is an open-source iOS messaging app built with a lightweight, approachable **simple MVVM + SwiftUI** architecture: `Core/Network` (network client and shared response envelopes), `Core/Services/<Domain>` (per-domain API definitions, DTO mapping, and realtime), `Core/Session` / `Core/Storage` (session state and Keychain storage), `Model` / `ViewModel` / `View` inside each `Feature/<Module>`, and `Core/Ui` (design system components). `AppContainer` creates the services and injects them into ViewModels, with zero `UIKit` dependencies.
 
 > There is no forced split into Domain / Data / Presentation layers. DTOs live alongside their Service and map directly to Models, keeping the codebase easy to learn and iterate on for small-to-medium projects.
 
@@ -29,6 +29,7 @@ XinChat is an open-source iOS messaging app built with a lightweight, approachab
 - Three-tab main interface (Messages, Contacts, Profile) with isolated `NavigationStack`s
 - Email verification code login (auto-registration for new emails), password login, password reset, and policy viewer
 - Keychain-backed `SessionManager` for persistent login state and logout
+- Profile screen refreshes the latest user profile on appear and syncs it back to the session
 - Realtime conversation list refresh, unread counters, and tab badges
 - Chat bubbles, history sync, WebSocket message deduplication, and message sending
 - Parallel contacts & friend requests loading, pull-to-refresh, and retry handling
@@ -59,46 +60,54 @@ XinChat is an open-source iOS messaging app built with a lightweight, approachab
     ViewModel ──────▶ Router (NavigationStack / Sheet)
         │
         ▼
-  Service Protocol (Auth / Chat / Session / Realtime)
+  Service Protocol (Auth / Chat / Contact / Profile / Session / Realtime)
         ▲
         │  Implementations & DTO -> Model Mapping
-  Services (Service + API + NetworkClient + Realtime + Keychain/Session)
+  Core/Services/<Domain> (Service + API)
+        │
+        ▼
+  Core/Network (NetworkClient · APIEndpoint · APIResponse · NetworkError)
+  Core/Session (SessionManager) ── Core/Storage (KeychainStore)
 ```
 
 ## Project Structure
 
 ```text
 XinChat/
-├── App/
-│   ├── AppEnvironment.swift                 # Multi-environment config (Dev/Stag/Prod via Config/Info-*.plist)
+├── App/                                     # App entry & dependency assembly
+│   ├── XinChatApp.swift                     # SwiftUI @main entry
 │   ├── AppContainer.swift                   # Composition root: creates Services & ViewModel factories
-│   └── XinChatApp.swift                     # SwiftUI @main entry
-├── Models/                                  # Plain data models (struct / enum)
-│   ├── AuthModels.swift                     # Login mode, authenticated user & session
-│   ├── ChatModels.swift                     # Contact, friend request, conversation, message & display models
-│   ├── ContactsModels.swift                 # Contacts / friend request screen models
-│   ├── ProfileModels.swift                  # Profile screen models
-│   └── PolicyType.swift                     # Policy documents
-├── Services/                                # Networking, realtime, and local storage
-│   ├── APIEndpoint.swift                    # Endpoint definitions
-│   ├── AuthAPI.swift / ChatAPI.swift / UserAPI.swift
-│   ├── APIResponse.swift                    # Shared NetworkResponse / PageData / MsgResponse types
-│   ├── NetworkClient.swift / NetworkError.swift
-│   ├── AuthService.swift                    # Private DTOs + toModel() mapping
-│   ├── ChatService.swift                    # Contacts/messages DTOs + toModel() mapping
-│   ├── ChatRealtimeClient.swift             # WebSocket push, heartbeat, and reconnect
-│   ├── KeychainStore.swift
-│   ├── SessionManager.swift                 # Persistent session state
-│   └── *Protocol.swift                      # Service / Session / Realtime protocols
-├── ViewModels/                              # Screen state & logic (@Observable)
-│   ├── AppRootViewModel.swift / MainTabViewModel.swift
-│   └── Auth/ · Chat/ · Contacts/ · Profile/
-├── Views/                                   # SwiftUI views
-│   ├── AppRootView.swift
-│   ├── Auth/ · MainTab/ · Chat/ · Contacts/ · Profile/
-│   └── DesignSystem/                        # Theme, Components, Extensions
-├── Utils/                                   # EmailValidator, TimeParser, CountdownTimer,
+│   ├── AppRootView.swift                    # Root coordinator (auth flow / main tabs)
+│   └── AppEnvironment.swift                 # Multi-environment config (Dev/Stag/Prod via Config/Info-*.plist)
+├── Core/                                    # Shared infrastructure
+│   ├── Network/                             # Networking foundation (business layer never depends on the third-party library)
+│   │   └── HTTP/                            # HTTP component (WebSocket will live in a sibling folder)
+│   │       ├── NetworkClient.swift          # Alamofire wrapper: URL building, auth, decoding, 401, error mapping
+│   │       ├── NetworkClientProtocol.swift  # Client protocol + requestData / requestMessage helpers
+│   │       ├── APIEndpoint.swift            # Request descriptor (path / method / parameters / headers / auth)
+│   │       ├── HTTPMethod.swift             # Own HTTP method enum (isolates Alamofire)
+│   │       ├── APIResponse.swift            # Shared NetworkResponse / PageData / PageMeta envelopes
+│   │       ├── NetworkError.swift           # Unified network errors & user-facing messages
+│   │       └── NetworkLogger.swift          # DEBUG request logging (never logs tokens or bodies)
+│   ├── Storage/                             # Local persistence
+│   │   └── KeychainStore.swift              # Keychain-backed access token storage
+│   ├── Session/                             # Session management
+│   │   ├── SessionManager.swift             # Persistent, @Observable session state
+│   │   └── SessionManagerProtocol.swift
+│   ├── Services/                            # Domain API services (API + Service + DTO mapping + protocol)
+│   │   ├── Auth/                            # AuthAPI / AuthService / AuthServiceProtocol
+│   │   ├── Chat/                            # ChatAPI / ChatService / ChatRealtimeClient (+ protocols)
+│   │   ├── Contact/                         # ContactAPI / ContactService / ContactServiceProtocol
+│   │   └── Profile/                         # UserAPI / ProfileService / ProfileServiceProtocol
+│   ├── Ui/                                  # Design system components (Theme / Button / Dialog / Toast ...)
+│   └── Util/                                # EmailValidator, TimeParser, CountdownTimer,
 │                                            # LoadState, BadgeFormatter, error messaging, etc.
+├── Feature/                                 # Feature modules (Model / View / ViewModel)
+│   ├── Auth/                                # Login, verification code, password reset (+ Components)
+│   ├── Chat/                                # Conversation list, chat detail
+│   ├── Contact/                             # Contacts, add friend, friend requests
+│   ├── Main/                                # MainTabView, routing coordinator, AppRootViewModel
+│   └── Profile/                             # Profile & settings
 └── Resources/                               # Assets.xcassets
 Config/                                      # Info-Debug.plist / Info-Release.plist (per build configuration)
 XinChatTests/                                # Unit test suite (Services / Utils / ViewModels / Mocks)

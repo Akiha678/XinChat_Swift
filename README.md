@@ -10,7 +10,7 @@
 
 ## 项目简介
 
-XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量、直观的 **简单 MVVM + SwiftUI** 架构：`Models`（纯数据模型）/ `Services`（接口、DTO 映射、网络、WebSocket 与本地安全存储）/ `ViewModels`（页面状态与业务逻辑）/ `Views`（SwiftUI 界面与 `DesignSystem` 组件）各司其职，通过 `AppContainer` 统一创建服务并注入 ViewModel，零 `UIKit` 依赖。
+XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量、直观的 **简单 MVVM + SwiftUI** 架构：`Core/Network`（网络客户端与通用响应包装）、`Core/Services/<Domain>`（按业务域划分的接口定义、DTO 映射与实时通信）、`Core/Session` / `Core/Storage`（登录态管理与 Keychain 安全存储）、`Feature/<Module>` 下的 `Model`（纯数据模型）/ `ViewModel`（页面状态与业务逻辑）/ `View`（SwiftUI 界面）、`Core/Ui`（`DesignSystem` 组件）各司其职，通过 `AppContainer` 统一创建服务并注入 ViewModel，零 `UIKit` 依赖。
 
 > 不强制拆分 Domain / Data / Presentation 三层，DTO 直接与对应 Service 放在同一文件内完成模型映射，适合中小型项目快速上手与迭代。
 
@@ -31,6 +31,7 @@ XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量�
 - 三栏主界面：消息、联系人、我的（各 Tab 独立 `NavigationStack`）
 - 邮箱验证码登录（未注册自动注册）、密码登录、账号找回与密码重置、协议/隐私查看
 - 基于 Keychain + `SessionManager` 的持久化登录态与退出登录
+- 个人中心进入时拉取最新用户资料并同步本地会话
 - 会话列表实时刷新、最近消息排序、持久化未读数与 Tab 红点
 - 聊天消息气泡、历史消息加载、实时 WebSocket 推送去重与远端发送
 - 联系人并行加载、下拉刷新、失败重试与好友状态实时同步
@@ -61,46 +62,54 @@ XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量�
     ViewModel ──────▶ Router (NavigationStack / Sheet)
         │
         ▼
-  Service Protocol (Auth / Chat / Session / Realtime)
+  Service Protocol (Auth / Chat / Contact / Profile / Session / Realtime)
         ▲
         │  实现 & DTO -> Model 映射
-  Service (Service + API + NetworkClient + Realtime + Keychain/Session)
+  Core/Services/<Domain>（Service + API）
+        │
+        ▼
+  Core/Network（NetworkClient · APIEndpoint · APIResponse · NetworkError）
+  Core/Session（SessionManager）── Core/Storage（KeychainStore）
 ```
 
 ## 项目目录
 
 ```text
 XinChat/
-├── App/
-│   ├── AppEnvironment.swift                 # 多环境配置 (Dev/Stag/Prod，读取 Config/Info-*.plist)
+├── App/                                     # 应用入口与依赖装配
+│   ├── XinChatApp.swift                     # SwiftUI @main 入口
 │   ├── AppContainer.swift                   # 组合根：创建 Service 与 ViewModel 工厂
-│   └── XinChatApp.swift                     # SwiftUI @main 入口
-├── Models/                                  # 纯数据模型 (struct / enum)
-│   ├── AuthModels.swift                     # 登录模式、登录用户与会话
-│   ├── ChatModels.swift                     # 联系人、好友申请、会话、消息及展示模型
-│   ├── ContactsModels.swift                 # 联系人/好友申请页面模型
-│   ├── ProfileModels.swift                  # 个人中心模型
-│   └── PolicyType.swift                     # 协议类型
-├── Services/                                # 网络、实时通信与本地存储
-│   ├── APIEndpoint.swift                    # 接口路径枚举
-│   ├── AuthAPI.swift / ChatAPI.swift / UserAPI.swift
-│   ├── APIResponse.swift                    # NetworkResponse / PageData / MsgResponse 等通用响应
-│   ├── NetworkClient.swift / NetworkError.swift
-│   ├── AuthService.swift                    # 含私有 DTO 与 toModel() 映射
-│   ├── ChatService.swift                    # 含联系人/消息 DTO 与 toModel() 映射
-│   ├── ChatRealtimeClient.swift             # WebSocket 推送、心跳与重连
-│   ├── KeychainStore.swift
-│   ├── SessionManager.swift                 # 登录态持久化
-│   └── *Protocol.swift                      # Service / Session / Realtime 协议
-├── ViewModels/                              # 页面状态与业务逻辑 (@Observable)
-│   ├── AppRootViewModel.swift / MainTabViewModel.swift
-│   └── Auth/ · Chat/ · Contacts/ · Profile/
-├── Views/                                   # SwiftUI 视图
-│   ├── AppRootView.swift
-│   ├── Auth/ · MainTab/ · Chat/ · Contacts/ · Profile/
-│   └── DesignSystem/                        # Theme, Components, Extensions
-├── Utils/                                   # EmailValidator, TimeParser, CountdownTimer,
+│   ├── AppRootView.swift                    # 根协调视图（认证流程 / 主 Tab 切换）
+│   └── AppEnvironment.swift                 # 多环境配置（Dev/Stag/Prod，读取 Config/Info-*.plist）
+├── Core/                                    # 跨模块共享的基础设施
+│   ├── Network/                             # 网络基础设施（业务层不直接依赖第三方网络库）
+│   │   └── HTTP/                            # HTTP 组件（WebSocket 后续置于同级目录）
+│   │       ├── NetworkClient.swift          # Alamofire 封装：URL 组装、鉴权、解包、401 通知、错误映射
+│   │       ├── NetworkClientProtocol.swift  # 客户端协议 + requestData / requestMessage 便捷方法
+│   │       ├── APIEndpoint.swift            # 请求描述协议（path / method / parameters / headers / 鉴权）
+│   │       ├── HTTPMethod.swift             # 自有 HTTP 方法枚举（隔离 Alamofire）
+│   │       ├── APIResponse.swift            # NetworkResponse / PageData / PageMeta 通用响应包装
+│   │       ├── NetworkError.swift           # 统一网络错误与用户文案
+│   │       └── NetworkLogger.swift          # DEBUG 请求日志（不记录令牌与请求体）
+│   ├── Storage/                             # 本地持久化
+│   │   └── KeychainStore.swift              # 访问令牌 Keychain 安全存储
+│   ├── Session/                             # 登录态管理
+│   │   ├── SessionManager.swift             # 会话持久化与 @Observable 登录状态
+│   │   └── SessionManagerProtocol.swift
+│   ├── Services/                            # 业务域接口服务（API 定义 + Service + DTO 映射 + 协议）
+│   │   ├── Auth/                            # AuthAPI / AuthService / AuthServiceProtocol
+│   │   ├── Chat/                            # ChatAPI / ChatService / ChatRealtimeClient（含协议）
+│   │   ├── Contact/                         # ContactAPI / ContactService / ContactServiceProtocol
+│   │   └── Profile/                         # UserAPI / ProfileService / ProfileServiceProtocol
+│   ├── Ui/                                  # 设计系统组件（Theme / Button / Dialog / Toast ...）
+│   └── Util/                                # EmailValidator, TimeParser, CountdownTimer,
 │                                            # LoadState, BadgeFormatter, 错误文案等
+├── Feature/                                 # 按业务功能划分的页面模块（Model / View / ViewModel）
+│   ├── Auth/                                # 登录、验证码、找回密码（含 Components）
+│   ├── Chat/                                # 会话列表、聊天详情
+│   ├── Contact/                             # 联系人、添加好友、好友申请
+│   ├── Main/                                # MainTabView、路由协调、AppRootViewModel
+│   └── Profile/                             # 个人中心、设置
 └── Resources/                               # Assets.xcassets
 Config/                                      # Info-Debug.plist / Info-Release.plist（按构建配置区分）
 XinChatTests/                                # 单元测试套件 (Services / Utils / ViewModels / Mocks)

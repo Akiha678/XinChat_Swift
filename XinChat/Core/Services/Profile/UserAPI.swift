@@ -1,5 +1,3 @@
-import Alamofire
-
 /// 用户资料与登录态相关接口。
 enum UserAPI: APIEndpoint {
     case person
@@ -18,6 +16,4 @@ enum UserAPI: APIEndpoint {
         case .logoff: .post
         }
     }
-
-    var parameters: Parameters? { nil }
 }

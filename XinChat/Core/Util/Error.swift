@@ -1,7 +1,7 @@
 import Foundation
 
 extension Error {
-    /// 统一错误展示文案：优先使用领域层 `UserFacingError`，其次 `LocalizedError`，最后回退系统描述。
+    /// 统一错误展示文案
     var userMessage: String {
         if let userFacing = self as? UserFacingError {
             return userFacing.userMessage

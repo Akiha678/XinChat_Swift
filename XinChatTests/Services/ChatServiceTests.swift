@@ -84,26 +84,4 @@ struct ChatServiceTests {
         try await repo.markMessagesRead(messageIDs: [11, 12])
         #expect(network.requestedPaths == ["/chat/message/read"])
     }
-
-    @Test("fetchContacts maps avatarColor accurately")
-    func fetchContactsMapping() async throws {
-        let network = MockNetworkClient()
-        network.handler = { _ in
-            [
-                ContactDTO(
-                    id: 202,
-                    name: "Bob",
-                    username: "bob",
-                    email: "bob@example.com",
-                    avatarColor: 4
-                )
-            ]
-        }
-
-        let repo = ChatService(networkClient: network)
-        let contacts = try await repo.fetchContacts()
-
-        #expect(contacts.count == 1)
-        #expect(contacts[0].avatarColor == 4)
-    }
 }

@@ -14,8 +14,8 @@ enum ServerEnvironment: String, CaseIterable {
     }
 
     /// 各环境对应的基础服务器地址，统一从按构建配置区分的 Info.plist 读取。
-    /// Debug 使用 Config/Info-Debug.plist（允许连接 HTTP 开发服务器，可在设置页切换环境）；
-    /// Release 使用 Config/Info-Release.plist（无 ATS 放宽，并强制要求 HTTPS）。
+    /// Debug 使用 Config/Info-Debug.plist
+    /// Release 使用 Config/Info-Release.plist
     var baseURL: URL {
         #if DEBUG
         switch self {

@@ -69,6 +69,13 @@ final class SessionManager: SessionManagerProtocol {
         keychainStore.deleteToken()
     }
 
+    func updateCurrentUser(_ user: AuthenticatedUser) {
+        // 未登录时忽略资料更新，避免写入无令牌对应的孤立用户数据
+        guard accessToken != nil, let userData = try? encoder.encode(user) else { return }
+        userDefaults.set(userData, forKey: userStorageKey)
+        currentUser = user
+    }
+
     /// 过期时间缺失或无法解析时按已过期处理（fail-closed），避免无效会话长期驻留。
     private static func isExpired(_ rawExpiresAt: String?, now: Date) -> Bool {
         guard let expiryDate = TimeParser.parseISO8601(rawExpiresAt) else {

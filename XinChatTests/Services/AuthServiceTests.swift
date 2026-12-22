@@ -11,7 +11,7 @@ struct AuthServiceTests {
             #expect(endpoint.path == "/user/info/logoff")
             return APIResponseDTO(code: 1000, message: "success", data: true)
         }
-        let repo = AuthService(networkClient: network)
+        let repo = AuthService(networkClient: network, profileService: ProfileService(networkClient: network))
 
         try await repo.logout(accessToken: "logout-token")
 
@@ -26,7 +26,7 @@ struct AuthServiceTests {
             #expect(endpoint.path == "/auth/login/emailCode")
             return APIResponseDTO(code: 1000, message: "success", data: "已发送")
         }
-        let repo = AuthService(networkClient: network)
+        let repo = AuthService(networkClient: network, profileService: ProfileService(networkClient: network))
         let message = try await repo.sendEmailCode(email: "alice@example.com")
         #expect(message == "已发送")
     }
@@ -57,7 +57,7 @@ struct AuthServiceTests {
             }
             throw NetworkError.invalidResponse
         }
-        let repo = AuthService(networkClient: network)
+        let repo = AuthService(networkClient: network, profileService: ProfileService(networkClient: network))
         let session = try await repo.loginByEmail(email: "alice@example.com", code: "1234")
 
         #expect(session.accessToken == "issued-token")
@@ -89,7 +89,7 @@ struct AuthServiceTests {
                 expiresAt: "2026-12-31"
             )
         }
-        let repo = AuthService(networkClient: network)
+        let repo = AuthService(networkClient: network, profileService: ProfileService(networkClient: network))
         let session = try await repo.loginByEmail(email: "alice@example.com", code: "1234")
         #expect(session.user.id == 101)
         #expect(network.requestedPaths == ["/auth/login/email", "/auth/register"])
@@ -101,7 +101,7 @@ struct AuthServiceTests {
         network.handler = { _ in
             throw NetworkError.server(statusCode: 429, message: "请求过于频繁")
         }
-        let repo = AuthService(networkClient: network)
+        let repo = AuthService(networkClient: network, profileService: ProfileService(networkClient: network))
 
         await #expect(throws: NetworkError.self) {
             try await repo.sendEmailCode(email: "alice@example.com")
@@ -118,7 +118,7 @@ struct AuthServiceTests {
             }
             return APIResponseDTO(code: 1000, message: "success", data: "注册码已发送")
         }
-        let repo = AuthService(networkClient: network)
+        let repo = AuthService(networkClient: network, profileService: ProfileService(networkClient: network))
 
         let message = try? await repo.sendEmailCode(email: "alice@example.com")
         #expect(message == "注册码已发送")
@@ -131,7 +131,7 @@ struct AuthServiceTests {
         network.handler = { _ in
             throw CancellationError()
         }
-        let repo = AuthService(networkClient: network)
+        let repo = AuthService(networkClient: network, profileService: ProfileService(networkClient: network))
 
         await #expect(throws: CancellationError.self) {
             try await repo.sendEmailCode(email: "alice@example.com")

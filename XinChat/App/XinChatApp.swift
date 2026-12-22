@@ -8,6 +8,10 @@ struct XinChatApp: App {
     var body: some Scene {
         WindowGroup {
             container.makeRootView()
+                .task {
+                    // 触发网络请求获取系统弹窗
+                    container.triggerSystemNetworkPermission()
+                }
         }
     }
 }

@@ -6,11 +6,11 @@ import Testing
 struct ContactsViewModelsTests {
     @Test("ContactsListViewModel loads contacts with avatarColor and preserves data on refresh failure")
     func contactsLoadAndPreserveOnFailure() async {
-        let repo = MockChatService()
+        let contactRepo = MockContactService()
         let realtime = MockRealtimeClient()
         let contact = Contact(id: 202, name: "Bob", username: "bob", email: "bob@example.com", avatarColor: 4)
-        repo.contactsResult = .success([contact])
-        repo.incomingRequestsResult = .success([
+        contactRepo.contactsResult = .success([contact])
+        contactRepo.incomingRequestsResult = .success([
             FriendRequest(
                 id: 10,
                 requester: contact,
@@ -23,7 +23,8 @@ struct ContactsViewModelsTests {
 
         let router = SpyMainTabRouter()
         let viewModel = ContactsListViewModel(
-            service: repo,
+            contactService: contactRepo,
+            chatService: MockChatService(),
             realtimeClient: realtime,
             router: router
         )
@@ -39,7 +40,7 @@ struct ContactsViewModelsTests {
         #expect(pendingCount == 1)
 
         // Refresh failure preserves already-loaded contacts
-        repo.contactsResult = .failure(NetworkError.server(statusCode: 500, message: "刷新失败"))
+        contactRepo.contactsResult = .failure(NetworkError.server(statusCode: 500, message: "刷新失败"))
         await viewModel.refresh()
         guard case let .loaded(retainedContacts, _) = viewModel.state else {
             Issue.record("Expected retained loaded state on refresh failure")
@@ -51,16 +52,17 @@ struct ContactsViewModelsTests {
 
     @Test("ContactsListViewModel prevents duplicate concurrent openConversation calls")
     func contactsPreventsDoubleTapNavigation() async {
-        let repo = MockChatService()
+        let chatRepo = MockChatService()
         let realtime = MockRealtimeClient()
-        repo.createConversationResult = .success(TestFixtures.conversation)
-        repo.onCreateConversation = {
+        chatRepo.createConversationResult = .success(TestFixtures.conversation)
+        chatRepo.onCreateConversation = {
             await Task.yield()
         }
 
         let router = SpyMainTabRouter()
         let viewModel = ContactsListViewModel(
-            service: repo,
+            contactService: MockContactService(),
+            chatService: chatRepo,
             realtimeClient: realtime,
             router: router
         )
@@ -69,13 +71,13 @@ struct ContactsViewModelsTests {
         async let second: Void = viewModel.openConversation(contactID: 202)
         _ = await (first, second)
 
-        #expect(repo.createConversationCallCount == 1)
+        #expect(chatRepo.createConversationCallCount == 1)
         #expect(router.openedContactsConversation?.id == TestFixtures.conversation.id)
     }
 
     @Test("AddFriendViewModel searches candidates and prevents duplicate request submission")
     func addFriendDuplicatePrevention() async {
-        let repo = MockChatService()
+        let repo = MockContactService()
         repo.candidatesResult = .success([TestFixtures.contact])
         let router = SpyMainTabRouter()
         let viewModel = AddFriendViewModel(service: repo, router: router)
@@ -96,7 +98,7 @@ struct ContactsViewModelsTests {
 
     @Test("FriendRequestsViewModel exposes retryable failure state and removes accepted request")
     func friendRequestsErrorAndAccept() async {
-        let repo = MockChatService()
+        let repo = MockContactService()
         repo.incomingRequestsResult = .failure(NetworkError.server(statusCode: 500, message: "加载异常"))
         let router = SpyMainTabRouter()
         let viewModel = FriendRequestsViewModel(service: repo, router: router)

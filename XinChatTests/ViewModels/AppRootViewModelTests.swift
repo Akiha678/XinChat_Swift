@@ -140,4 +140,38 @@ struct AppRootViewModelTests {
         #expect(viewModel.sessionExpiredToast != nil)
         #expect(realtime.disconnectCallCount == 1)
     }
+
+    @Test("handleProfileUpdated syncs screen and persists refreshed profile into session")
+    func profileUpdatePersistsSession() {
+        let suiteName = "XinChatTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let keychain = MockKeychainStore()
+        let sessionManager = SessionManager(keychainStore: keychain, userDefaults: defaults)
+        let realtime = MockRealtimeClient()
+        let viewModel = AppRootViewModel(sessionManager: sessionManager, realtimeClient: realtime)
+
+        let updated = AuthenticatedUser(
+            id: 101,
+            username: "alice",
+            displayName: "Alice New",
+            email: "alice@example.com",
+            avatarColor: 5
+        )
+
+        // 未登录（认证流程）时忽略资料更新
+        viewModel.handleProfileUpdated(updated)
+        #expect(viewModel.screen == .auth)
+        #expect(sessionManager.currentUser == nil)
+
+        viewModel.handleAuthenticated(TestFixtures.session)
+        viewModel.handleProfileUpdated(updated)
+        #expect(viewModel.screen == .main(updated))
+        #expect(sessionManager.currentUser == updated)
+
+        // 重新创建 SessionManager 验证资料已持久化到本地存储
+        let restored = SessionManager(keychainStore: keychain, userDefaults: defaults)
+        #expect(restored.currentUser == updated)
+    }
 }

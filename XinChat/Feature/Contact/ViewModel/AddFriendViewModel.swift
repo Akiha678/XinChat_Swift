@@ -4,7 +4,7 @@ import Observation
 /// 添加好友页面 ViewModel。
 @Observable
 final class AddFriendViewModel {
-    private let service: ChatServiceProtocol
+    private let service: ContactServiceProtocol
     private let router: MainTabRouting
 
     private var contacts: [Contact] = []
@@ -39,7 +39,7 @@ final class AddFriendViewModel {
     }
 
     init(
-        service: ChatServiceProtocol,
+        service: ContactServiceProtocol,
         router: MainTabRouting
     ) {
         self.service = service

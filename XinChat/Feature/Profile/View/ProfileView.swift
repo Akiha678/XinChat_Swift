@@ -45,6 +45,9 @@ struct ProfileView: View {
         }
         .background(AppTheme.background.ignoresSafeArea())
         .navigationTitle("我的")
+        .onAppear {
+            viewModel.onAppear()
+        }
         .toast(message: $viewModel.toastMessage)
         .onChange(of: viewModel.isLogoutConfirmationPresented) { _, isPresented in
             guard isPresented, let appDialogPresenter else { return }

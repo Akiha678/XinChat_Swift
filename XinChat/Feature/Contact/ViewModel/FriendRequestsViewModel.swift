@@ -4,7 +4,7 @@ import Observation
 /// 好友申请收件箱 ViewModel。
 @Observable
 final class FriendRequestsViewModel {
-    private let service: ChatServiceProtocol
+    private let service: ContactServiceProtocol
     private let router: MainTabRouting
     private let realtimeClient: ChatRealtimeClientProtocol?
     private var realtimeObserver: UUID?
@@ -31,7 +31,7 @@ final class FriendRequestsViewModel {
     }
 
     init(
-        service: ChatServiceProtocol,
+        service: ContactServiceProtocol,
         router: MainTabRouting,
         realtimeClient: ChatRealtimeClientProtocol? = nil
     ) {

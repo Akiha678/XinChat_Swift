@@ -90,12 +90,6 @@ final class MockAuthService: AuthServiceProtocol {
 }
 
 final class MockChatService: ChatServiceProtocol {
-    var contactsResult: Result<[Contact], Error> = .success([])
-    var candidatesResult: Result<[Contact], Error> = .success([])
-    var sendFriendRequestResult: Result<FriendRequestReceipt, Error> = .success(FriendRequestReceipt(id: 1))
-    var incomingRequestsResult: Result<[FriendRequest], Error> = .success([])
-    var acceptRequestResult: Result<FriendRequest, Error> = .failure(NetworkError.invalidResponse)
-    var rejectRequestResult: Result<FriendRequest, Error> = .failure(NetworkError.invalidResponse)
     var conversationsResult: Result<[Conversation], Error> = .success([])
     var createConversationResult: Result<Conversation, Error> = .failure(NetworkError.invalidResponse)
     var messagesResult: Result<[ChatMessage], Error> = .success([])
@@ -105,36 +99,10 @@ final class MockChatService: ChatServiceProtocol {
 
     private(set) var markReadCallCount = 0
     private(set) var markedReadMessageIDs: [[Int]] = []
-    private(set) var sendFriendRequestCallCount = 0
     private(set) var createConversationCallCount = 0
     private(set) var requestedMessagePages: [(conversationID: Int, page: Int, size: Int)] = []
 
     var onCreateConversation: (() async -> Void)?
-
-    func fetchContacts() async throws -> [Contact] {
-        try contactsResult.get()
-    }
-
-    func fetchFriendCandidates(keyword: String) async throws -> [Contact] {
-        try candidatesResult.get()
-    }
-
-    func sendFriendRequest(contactID: Int) async throws -> FriendRequestReceipt {
-        sendFriendRequestCallCount += 1
-        return try sendFriendRequestResult.get()
-    }
-
-    func fetchIncomingFriendRequests() async throws -> [FriendRequest] {
-        try incomingRequestsResult.get()
-    }
-
-    func acceptFriendRequest(requestID: Int) async throws -> FriendRequest {
-        try acceptRequestResult.get()
-    }
-
-    func rejectFriendRequest(requestID: Int) async throws -> FriendRequest {
-        try rejectRequestResult.get()
-    }
 
     func fetchConversations() async throws -> [Conversation] {
         try conversationsResult.get()
@@ -162,6 +130,64 @@ final class MockChatService: ChatServiceProtocol {
         markReadCallCount += 1
         markedReadMessageIDs.append(messageIDs)
         try markReadResult.get()
+    }
+}
+
+final class MockContactService: ContactServiceProtocol {
+    var contactsResult: Result<[Contact], Error> = .success([])
+    var candidatesResult: Result<[Contact], Error> = .success([])
+    var sendFriendRequestResult: Result<FriendRequestReceipt, Error> = .success(FriendRequestReceipt(id: 1))
+    var incomingRequestsResult: Result<[FriendRequest], Error> = .success([])
+    var acceptRequestResult: Result<FriendRequest, Error> = .failure(NetworkError.invalidResponse)
+    var rejectRequestResult: Result<FriendRequest, Error> = .failure(NetworkError.invalidResponse)
+
+    private(set) var sendFriendRequestCallCount = 0
+
+    func fetchContacts() async throws -> [Contact] {
+        try contactsResult.get()
+    }
+
+    func fetchFriendCandidates(keyword: String) async throws -> [Contact] {
+        try candidatesResult.get()
+    }
+
+    func sendFriendRequest(contactID: Int) async throws -> FriendRequestReceipt {
+        sendFriendRequestCallCount += 1
+        return try sendFriendRequestResult.get()
+    }
+
+    func fetchIncomingFriendRequests() async throws -> [FriendRequest] {
+        try incomingRequestsResult.get()
+    }
+
+    func acceptFriendRequest(requestID: Int) async throws -> FriendRequest {
+        try acceptRequestResult.get()
+    }
+
+    func rejectFriendRequest(requestID: Int) async throws -> FriendRequest {
+        try rejectRequestResult.get()
+    }
+}
+
+final class MockProfileService: ProfileServiceProtocol {
+    var fetchProfileResult: Result<AuthenticatedUser, Error> = .success(TestFixtures.user)
+    var logoffResult: Result<Void, Error> = .success(())
+
+    private(set) var fetchProfileCallCount = 0
+    private(set) var fetchProfileAccessTokenOverrides: [String?] = []
+    private(set) var fetchProfileFallbackEmails: [String] = []
+    private(set) var lastLogoffToken: String?
+
+    func fetchProfile(accessTokenOverride: String?, fallbackEmail: String) async throws -> AuthenticatedUser {
+        fetchProfileCallCount += 1
+        fetchProfileAccessTokenOverrides.append(accessTokenOverride)
+        fetchProfileFallbackEmails.append(fallbackEmail)
+        return try fetchProfileResult.get()
+    }
+
+    func logoff(accessToken: String) async throws {
+        lastLogoffToken = accessToken
+        try logoffResult.get()
     }
 }
 

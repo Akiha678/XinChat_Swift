@@ -10,4 +10,6 @@ protocol SessionManagerProtocol: AnyObject {
     @discardableResult
     func signIn(_ session: AuthenticatedSession) -> Bool
     func signOut()
+    /// 更新当前登录用户资料并持久化（个人中心刷新到最新资料后调用）。
+    func updateCurrentUser(_ user: AuthenticatedUser)
 }

@@ -4,7 +4,8 @@ import Observation
 /// 联系人列表页面 ViewModel。
 @Observable
 final class ContactsListViewModel {
-    private let service: ChatServiceProtocol
+    private let contactService: ContactServiceProtocol
+    private let chatService: ChatServiceProtocol
     private let realtimeClient: ChatRealtimeClientProtocol
     private let router: MainTabRouting
     private var realtimeObserver: UUID?
@@ -17,11 +18,13 @@ final class ContactsListViewModel {
     var chatErrorMessage: String?
 
     init(
-        service: ChatServiceProtocol,
+        contactService: ContactServiceProtocol,
+        chatService: ChatServiceProtocol,
         realtimeClient: ChatRealtimeClientProtocol,
         router: MainTabRouting
     ) {
-        self.service = service
+        self.contactService = contactService
+        self.chatService = chatService
         self.realtimeClient = realtimeClient
         self.router = router
     }
@@ -50,8 +53,8 @@ final class ContactsListViewModel {
         }
 
         do {
-            async let contacts = service.fetchContacts()
-            async let requests = service.fetchIncomingFriendRequests()
+            async let contacts = contactService.fetchContacts()
+            async let requests = contactService.fetchIncomingFriendRequests()
             let (loadedContacts, pendingRequests) = try await (contacts, requests)
             guard !Task.isCancelled, generation == refreshGeneration else { return }
             state = .loaded(
@@ -92,7 +95,7 @@ final class ContactsListViewModel {
         defer { openingContactID = nil }
 
         do {
-            let conversation = try await service.createDirectConversation(friendID: contactID)
+            let conversation = try await chatService.createDirectConversation(friendID: contactID)
             guard !Task.isCancelled else { return }
             router.openChatFromContacts(conversation)
         } catch is CancellationError {
