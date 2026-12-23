@@ -12,7 +12,7 @@ struct NetworkClientTests {
             .json(#"{"id": 7, "name": "alice"}"#)
         }
         let client = makeClient(token: "token-123")
-        let endpoint = TestEndpoint(
+        let endpoint = APIEndpoint(
             path: "/users/me",
             method: .post,
             parameters: ["name": "alice"],
@@ -39,14 +39,14 @@ struct NetworkClientTests {
         let client = makeClient(token: "session-token")
 
         _ = try await client.request(
-            TestEndpoint(path: "/public", requiresAuthentication: false),
+            APIEndpoint(path: "/public", requiresAuthentication: false),
             responseType: TestUser.self
         )
         #expect(StubURLProtocol.requests.first?.value(forHTTPHeaderField: "Authorization") == nil)
 
         StubURLProtocol.requests = []
         _ = try await client.request(
-            TestEndpoint(path: "/login-profile"),
+            APIEndpoint(path: "/login-profile"),
             responseType: TestUser.self,
             accessTokenOverride: "issued-token"
         )
@@ -61,14 +61,14 @@ struct NetworkClientTests {
         }
         let client = makeClient()
 
-        let user = try await client.requestData(TestEndpoint(path: "/users/9"), as: TestUser.self)
+        let user = try await client.requestData(APIEndpoint(path: "/users/9"), as: TestUser.self)
         #expect(user == TestUser(id: 9, name: "carol"))
 
         StubURLProtocol.handler = { _ in
             .json(#"{"code": 4001, "message": "参数错误"}"#)
         }
         await #expect(throws: NetworkError.server(statusCode: 4001, message: "参数错误")) {
-            _ = try await client.requestData(TestEndpoint(path: "/users/9"), as: TestUser.self)
+            _ = try await client.requestData(APIEndpoint(path: "/users/9"), as: TestUser.self)
         }
     }
 
@@ -82,7 +82,7 @@ struct NetworkClientTests {
         let client = makeClient(onUnauthorized: { unauthorizedCount += 1 })
 
         await #expect(throws: NetworkError.server(statusCode: 401, message: "登录已过期")) {
-            _ = try await client.request(TestEndpoint(path: "/chat/session"), responseType: TestUser.self)
+            _ = try await client.request(APIEndpoint(path: "/chat/session"), responseType: TestUser.self)
         }
         #expect(unauthorizedCount == 1)
     }
@@ -96,7 +96,7 @@ struct NetworkClientTests {
         let client = makeClient()
 
         await #expect(throws: NetworkError.invalidResponse) {
-            _ = try await client.request(TestEndpoint(path: "/users/me"), responseType: TestUser.self)
+            _ = try await client.request(APIEndpoint(path: "/users/me"), responseType: TestUser.self)
         }
     }
 
@@ -109,23 +109,23 @@ struct NetworkClientTests {
         let client = makeClient()
 
         await #expect(throws: NetworkError.transport(URLError(.notConnectedToInternet))) {
-            _ = try await client.request(TestEndpoint(path: "/users/me"), responseType: TestUser.self)
+            _ = try await client.request(APIEndpoint(path: "/users/me"), responseType: TestUser.self)
         }
     }
 
     @Test("triggerSystemNetworkPermission sends a HEAD request to the base URL")
-    func networkPermissionProbeSendsHeadRequest() async {
+    func networkPermissionProbeSendsHeadRequest() async throws {
         defer { StubURLProtocol.reset() }
         let client = makeClient()
 
-        let request = await withCheckedContinuation { continuation in
-            StubURLProtocol.handler = { request in
-                continuation.resume(returning: request)
-                return .json("", statusCode: 404)
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            StubURLProtocol.handler = { _ in .json("", statusCode: 404) }
+            client.triggerSystemNetworkPermission {
+                continuation.resume()
             }
-            client.triggerSystemNetworkPermission()
         }
 
+        let request = try #require(StubURLProtocol.requests.first)
         #expect(request.httpMethod == "HEAD")
         #expect(request.url?.absoluteString == "https://api.example.test")
     }
@@ -146,14 +146,6 @@ struct NetworkClientTests {
             onUnauthorized: onUnauthorized
         )
     }
-}
-
-private struct TestEndpoint: APIEndpoint {
-    var path: String = "/test"
-    var method: XinChat.HTTPMethod = .get
-    var parameters: HTTPParameters?
-    var headers: [String: String]?
-    var requiresAuthentication: Bool = true
 }
 
 private nonisolated struct TestUser: Decodable, Equatable, Sendable {

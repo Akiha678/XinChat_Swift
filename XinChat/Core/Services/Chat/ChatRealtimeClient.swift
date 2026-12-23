@@ -1,11 +1,21 @@
 import Foundation
 
+/// 实时通讯事件类型。
+enum ChatRealtimeEvent: Sendable {
+    case connected
+    case disconnected
+    case unauthorized
+    case messageCreated(ChatMessage)
+    case friendshipChanged
+    case conversationRead
+}
+
 /// 应用级 WebSocket 客户端：
 /// - 使用 Bearer Token 完成握手；
 /// - 握手失败/断线后指数退避重连，401/403 鉴权失败停止重连并广播 `.unauthorized`；
 /// - 心跳发现半开连接；
 /// - 将解码后的领域事件广播给订阅方。
-final class ChatRealtimeClient: NSObject, ChatRealtimeClientProtocol {
+class ChatRealtimeClient: NSObject {
     private nonisolated struct EventHeader: Decodable, Sendable {
         let type: String
     }

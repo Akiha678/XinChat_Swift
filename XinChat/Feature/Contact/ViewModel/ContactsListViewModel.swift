@@ -4,10 +4,10 @@ import Observation
 /// 联系人列表页面 ViewModel。
 @Observable
 final class ContactsListViewModel {
-    private let contactService: ContactServiceProtocol
-    private let chatService: ChatServiceProtocol
-    private let realtimeClient: ChatRealtimeClientProtocol
-    private let router: MainTabRouting
+    private let contactService: ContactService
+    private let chatService: ChatService
+    private let realtimeClient: ChatRealtimeClient
+    private let router: MainTabRouter
     private var realtimeObserver: UUID?
     private var openingContactID: Int?
     private var refreshTask: Task<Void, Never>?
@@ -18,10 +18,10 @@ final class ContactsListViewModel {
     var chatErrorMessage: String?
 
     init(
-        contactService: ContactServiceProtocol,
-        chatService: ChatServiceProtocol,
-        realtimeClient: ChatRealtimeClientProtocol,
-        router: MainTabRouting
+        contactService: ContactService,
+        chatService: ChatService,
+        realtimeClient: ChatRealtimeClient,
+        router: MainTabRouter
     ) {
         self.contactService = contactService
         self.chatService = chatService

@@ -4,10 +4,10 @@ import Observation
 /// 应用级会话管理器，支持依赖注入、过期校验与 SwiftUI 响应式观察。
 @MainActor
 @Observable
-final class SessionManager: SessionManagerProtocol {
+final class SessionManager {
     private let userStorageKey = "xinchat.authenticated-user"
     private let expiresAtStorageKey = "xinchat.session-expires-at"
-    private let keychainStore: KeychainStoreProtocol
+    private let keychainStore: KeychainStore
     private let userDefaults: UserDefaults
     private let dateProvider: () -> Date
     private let encoder = JSONEncoder()
@@ -21,7 +21,7 @@ final class SessionManager: SessionManagerProtocol {
     }
 
     init(
-        keychainStore: KeychainStoreProtocol = KeychainStore(),
+        keychainStore: KeychainStore = KeychainStore(),
         userDefaults: UserDefaults = .standard,
         dateProvider: @escaping () -> Date = Date.init
     ) {

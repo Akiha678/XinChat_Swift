@@ -1,7 +1,7 @@
 import Foundation
 
 /// 网络层对外暴露的统一错误类型，避免业务层依赖 Alamofire 的具体错误。
-nonisolated enum NetworkError: LocalizedError, Sendable, UserFacingError, Equatable {
+nonisolated enum NetworkError: LocalizedError, Sendable, Equatable {
     /// 响应对象或响应内容不符合预期。
     case invalidResponse
     /// 服务端返回非成功状态码。

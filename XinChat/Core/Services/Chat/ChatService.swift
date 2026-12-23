@@ -2,10 +2,10 @@ import Foundation
 
 /// 聊天服务：统一封装会话与消息接口调用、响应解包与 DTO → Model 映射。
 /// 聊天接口返回 `NetworkResponse<T>` 包装，差异在此收敛。
-final class ChatService: ChatServiceProtocol {
-    private let networkClient: NetworkClientProtocol
+class ChatService {
+    private let networkClient: NetworkClient
 
-    init(networkClient: NetworkClientProtocol) {
+    init(networkClient: NetworkClient) {
         self.networkClient = networkClient
     }
 
@@ -46,6 +46,12 @@ final class ChatService: ChatServiceProtocol {
             ChatAPI.markMessagesRead(messageIDs: messageIDs),
             as: Bool.self
         )
+    }
+}
+
+extension ChatService {
+    func fetchMessages(conversationID: Int) async throws -> [ChatMessage] {
+        try await fetchMessages(conversationID: conversationID, page: 1, size: 50)
     }
 }
 

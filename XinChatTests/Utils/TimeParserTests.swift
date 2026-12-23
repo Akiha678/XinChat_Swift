@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import XinChat
 
-@Suite("TimeParser Domain Utility")
+@Suite("TimeParser Utility")
 struct TimeParserTests {
     @Test("parses ISO8601 with and without fractional seconds")
     func parseISO8601() {

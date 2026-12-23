@@ -4,8 +4,8 @@ import Observation
 /// 登录主页面 ViewModel。
 @Observable
 final class LoginViewModel {
-    private let service: AuthServiceProtocol
-    private let router: AuthRouting
+    private let service: AuthService
+    private let router: AuthRouter
     private var sendCodeTask: Task<Void, Never>?
 
     var mode: LoginMode
@@ -21,8 +21,8 @@ final class LoginViewModel {
     }
 
     init(
-        service: AuthServiceProtocol,
-        router: AuthRouting,
+        service: AuthService,
+        router: AuthRouter,
         initialMode: LoginMode = .verificationCode
     ) {
         self.service = service

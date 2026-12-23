@@ -10,8 +10,8 @@ enum AppRootScreen: Equatable, Sendable {
 /// 应用根容器 ViewModel，负责会话恢复、登录/登出、401 失效处理与前后台切换重连。
 @Observable
 final class AppRootViewModel {
-    private let sessionManager: SessionManagerProtocol
-    private let realtimeClient: ChatRealtimeClientProtocol
+    private let sessionManager: SessionManager
+    private let realtimeClient: ChatRealtimeClient
     private let revokeRemoteSession: (String) async -> Void
     private var realtimeObserver: UUID?
 
@@ -19,8 +19,8 @@ final class AppRootViewModel {
     var sessionExpiredToast: String?
 
     init(
-        sessionManager: SessionManagerProtocol,
-        realtimeClient: ChatRealtimeClientProtocol,
+        sessionManager: SessionManager,
+        realtimeClient: ChatRealtimeClient,
         revokeRemoteSession: @escaping (String) async -> Void = { _ in }
     ) {
         self.sessionManager = sessionManager

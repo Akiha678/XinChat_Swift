@@ -2,11 +2,11 @@ import Foundation
 
 /// 认证服务：封装登录、验证码、注册、改密、退出登录等接口调用与 DTO → Model 映射。
 /// 登录后拉取用户资料、吊销令牌等 `/user/info` 操作委托给 `ProfileService`。
-final class AuthService: AuthServiceProtocol {
-    private let networkClient: NetworkClientProtocol
-    private let profileService: ProfileServiceProtocol
+class AuthService {
+    private let networkClient: NetworkClient
+    private let profileService: ProfileService
 
-    init(networkClient: NetworkClientProtocol, profileService: ProfileServiceProtocol) {
+    init(networkClient: NetworkClient, profileService: ProfileService) {
         self.networkClient = networkClient
         self.profileService = profileService
     }

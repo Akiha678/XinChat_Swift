@@ -31,20 +31,9 @@ enum ProfileSheetRoute: Identifiable {
     }
 }
 
-/// 主界面路由协议，解耦 ViewModel 与导航栈实现。
-protocol MainTabRouting: AnyObject {
-    func switchToContacts()
-    func openChatFromMessages(_ conversation: Conversation)
-    func openAddFriend()
-    func openFriendRequests()
-    func openChatFromContacts(_ conversation: Conversation)
-    func presentSettings()
-    func dismissProfileSheet()
-}
-
 /// 主界面路由协调器，为消息、联系人、我的维护独立导航栈。
 @Observable
-final class MainTabRouter: MainTabRouting {
+class MainTabRouter {
     var selectedTab: MainTabItem = .messages
     var messagesPath: [MessagesRoute] = []
     var contactsPath: [ContactsRoute] = []

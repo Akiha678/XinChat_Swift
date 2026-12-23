@@ -2,15 +2,8 @@ import Foundation
 import OSLog
 import Security
 
-/// Keychain 访问令牌存储抽象，便于在单元测试中替换实现。
-nonisolated protocol KeychainStoreProtocol: Sendable {
-    func saveToken(_ token: String) -> Bool
-    func loadToken() -> String?
-    func deleteToken()
-}
-
-/// 访问令牌的 Keychain 安全存储实现。令牌不会进入 UserDefaults 或日志。
-nonisolated final class KeychainStore: KeychainStoreProtocol {
+/// 访问令牌的 Keychain 安全存储。令牌不会进入 UserDefaults 或日志。
+nonisolated class KeychainStore {
     private static let logger = Logger(subsystem: "com.seanchen.swift.chat", category: "Keychain")
 
     private let service: String

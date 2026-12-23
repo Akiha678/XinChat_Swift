@@ -1,44 +1,38 @@
 /// 联系人与好友模块接口集合。
 /// `/contact/*` 接口成功响应均为裸 JSON（不使用 `NetworkResponse` 包装）。
-enum ContactAPI: APIEndpoint {
-    case friends
-    case friendCandidates(keyword: String)
-    case sendFriendRequest(contactID: Int)
-    case incomingFriendRequests
-    case acceptFriendRequest(requestID: Int)
-    case rejectFriendRequest(requestID: Int)
+enum ContactAPI {
+    static let friends = APIEndpoint(path: "/contact/friends")
+    static let incomingFriendRequests = APIEndpoint(path: "/contact/friend-requests/incoming")
 
-    var path: String {
-        switch self {
-        case .friends: "/contact/friends"
-        case .friendCandidates: "/contact/users/search"
-        case .sendFriendRequest: "/contact/friend-requests"
-        case .incomingFriendRequests: "/contact/friend-requests/incoming"
-        case let .acceptFriendRequest(requestID): "/contact/friend-requests/\(requestID)/accept"
-        case let .rejectFriendRequest(requestID): "/contact/friend-requests/\(requestID)/reject"
-        }
+    static func friendCandidates(keyword: String) -> APIEndpoint {
+        APIEndpoint(
+            path: "/contact/users/search",
+            parameters: ["username": keyword]
+        )
     }
 
-    var method: HTTPMethod {
-        switch self {
-        case .friends, .friendCandidates, .incomingFriendRequests:
-            .get
-        case .sendFriendRequest, .acceptFriendRequest, .rejectFriendRequest:
-            .post
-        }
-    }
-
-    var parameters: HTTPParameters? {
-        switch self {
-        case .friends, .incomingFriendRequests, .acceptFriendRequest, .rejectFriendRequest:
-            nil
-        case let .friendCandidates(keyword):
-            ["username": keyword]
-        case let .sendFriendRequest(contactID):
-            [
+    static func sendFriendRequest(contactID: Int) -> APIEndpoint {
+        APIEndpoint(
+            path: "/contact/friend-requests",
+            method: .post,
+            parameters: [
                 "addresseeId": contactID,
                 "message": "你好，我想添加你为好友"
             ]
-        }
+        )
+    }
+
+    static func acceptFriendRequest(requestID: Int) -> APIEndpoint {
+        APIEndpoint(
+            path: "/contact/friend-requests/\(requestID)/accept",
+            method: .post
+        )
+    }
+
+    static func rejectFriendRequest(requestID: Int) -> APIEndpoint {
+        APIEndpoint(
+            path: "/contact/friend-requests/\(requestID)/reject",
+            method: .post
+        )
     }
 }

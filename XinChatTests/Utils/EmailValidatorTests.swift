@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import XinChat
 
-@Suite("EmailValidator Domain Utility")
+@Suite("EmailValidator Utility")
 struct EmailValidatorTests {
     @Test("EmailValidator validates and normalizes emails")
     func emailValidation() {

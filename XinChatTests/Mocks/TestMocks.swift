@@ -1,31 +1,39 @@
 import Foundation
 @testable import XinChat
 
-final class MockKeychainStore: KeychainStoreProtocol, @unchecked Sendable {
+final class MockKeychainStore: KeychainStore, @unchecked Sendable {
     var storedToken: String?
     var shouldFailSave = false
 
-    func saveToken(_ token: String) -> Bool {
+    init() {
+        super.init(service: "com.seanchen.xinchat.tests", account: "access-token")
+    }
+
+    override func saveToken(_ token: String) -> Bool {
         guard !shouldFailSave else { return false }
         storedToken = token
         return true
     }
 
-    func loadToken() -> String? {
+    override func loadToken() -> String? {
         storedToken
     }
 
-    func deleteToken() {
+    override func deleteToken() {
         storedToken = nil
     }
 }
 
-final class MockNetworkClient: NetworkClientProtocol {
+final class MockNetworkClient: NetworkClient {
     var handler: ((APIEndpoint) async throws -> Any)?
     private(set) var requestedPaths: [String] = []
     private(set) var requestedAccessTokenOverrides: [String?] = []
 
-    func request<T: Decodable & Sendable>(
+    init() {
+        super.init(tokenProvider: { nil })
+    }
+
+    override func request<T: Decodable & Sendable>(
         _ endpoint: APIEndpoint,
         responseType: T.Type,
         accessTokenOverride: String?
@@ -43,7 +51,7 @@ final class MockNetworkClient: NetworkClientProtocol {
     }
 }
 
-final class MockAuthService: AuthServiceProtocol {
+final class MockAuthService: AuthService {
     var loginResult: Result<AuthenticatedSession, Error> = .failure(NetworkError.invalidResponse)
     var sendEmailCodeResult: Result<String, Error> = .success("验证码已发送")
     var loginByEmailResult: Result<AuthenticatedSession, Error> = .failure(NetworkError.invalidResponse)
@@ -57,16 +65,21 @@ final class MockAuthService: AuthServiceProtocol {
     /// 模拟登录接口耗时，用于验证提交过程中的重复回调不会打断登录。
     var loginByEmailDelay: Duration = .zero
 
-    func login(username: String, password: String) async throws -> AuthenticatedSession {
+    init() {
+        let client = NetworkClient(tokenProvider: { nil })
+        super.init(networkClient: client, profileService: ProfileService(networkClient: client))
+    }
+
+    override func login(username: String, password: String) async throws -> AuthenticatedSession {
         try loginResult.get()
     }
 
-    func sendEmailCode(email: String) async throws -> String {
+    override func sendEmailCode(email: String) async throws -> String {
         lastRequestedEmail = email
         return try sendEmailCodeResult.get()
     }
 
-    func loginByEmail(email: String, code: String) async throws -> AuthenticatedSession {
+    override func loginByEmail(email: String, code: String) async throws -> AuthenticatedSession {
         loginByEmailCallCount += 1
         if loginByEmailDelay > .zero {
             try await Task.sleep(for: loginByEmailDelay)
@@ -74,22 +87,22 @@ final class MockAuthService: AuthServiceProtocol {
         return try loginByEmailResult.get()
     }
 
-    func sendPasswordResetCode(email: String) async throws -> String {
+    override func sendPasswordResetCode(email: String) async throws -> String {
         lastRequestedEmail = email
         return try sendResetCodeResult.get()
     }
 
-    func resetPassword(email: String, code: String, newPassword: String) async throws {
+    override func resetPassword(email: String, code: String, newPassword: String) async throws {
         try resetPasswordResult.get()
     }
 
-    func logout(accessToken: String) async throws {
+    override func logout(accessToken: String) async throws {
         lastLogoutToken = accessToken
         try logoutResult.get()
     }
 }
 
-final class MockChatService: ChatServiceProtocol {
+final class MockChatService: ChatService {
     var conversationsResult: Result<[Conversation], Error> = .success([])
     var createConversationResult: Result<Conversation, Error> = .failure(NetworkError.invalidResponse)
     var messagesResult: Result<[ChatMessage], Error> = .success([])
@@ -104,17 +117,21 @@ final class MockChatService: ChatServiceProtocol {
 
     var onCreateConversation: (() async -> Void)?
 
-    func fetchConversations() async throws -> [Conversation] {
+    init() {
+        super.init(networkClient: NetworkClient(tokenProvider: { nil }))
+    }
+
+    override func fetchConversations() async throws -> [Conversation] {
         try conversationsResult.get()
     }
 
-    func createDirectConversation(friendID: Int) async throws -> Conversation {
+    override func createDirectConversation(friendID: Int) async throws -> Conversation {
         createConversationCallCount += 1
         await onCreateConversation?()
         return try createConversationResult.get()
     }
 
-    func fetchMessages(conversationID: Int, page: Int, size: Int) async throws -> [ChatMessage] {
+    override func fetchMessages(conversationID: Int, page: Int, size: Int) async throws -> [ChatMessage] {
         requestedMessagePages.append((conversationID, page, size))
         if let paged = messagesByPage[page] {
             return try paged.get()
@@ -122,18 +139,18 @@ final class MockChatService: ChatServiceProtocol {
         return try messagesResult.get()
     }
 
-    func sendMessage(conversationID: Int, content: String) async throws -> ChatMessage {
+    override func sendMessage(conversationID: Int, content: String) async throws -> ChatMessage {
         try sendMessageResult.get()
     }
 
-    func markMessagesRead(messageIDs: [Int]) async throws {
+    override func markMessagesRead(messageIDs: [Int]) async throws {
         markReadCallCount += 1
         markedReadMessageIDs.append(messageIDs)
         try markReadResult.get()
     }
 }
 
-final class MockContactService: ContactServiceProtocol {
+final class MockContactService: ContactService {
     var contactsResult: Result<[Contact], Error> = .success([])
     var candidatesResult: Result<[Contact], Error> = .success([])
     var sendFriendRequestResult: Result<FriendRequestReceipt, Error> = .success(FriendRequestReceipt(id: 1))
@@ -143,33 +160,37 @@ final class MockContactService: ContactServiceProtocol {
 
     private(set) var sendFriendRequestCallCount = 0
 
-    func fetchContacts() async throws -> [Contact] {
+    init() {
+        super.init(networkClient: NetworkClient(tokenProvider: { nil }))
+    }
+
+    override func fetchContacts() async throws -> [Contact] {
         try contactsResult.get()
     }
 
-    func fetchFriendCandidates(keyword: String) async throws -> [Contact] {
+    override func fetchFriendCandidates(keyword: String) async throws -> [Contact] {
         try candidatesResult.get()
     }
 
-    func sendFriendRequest(contactID: Int) async throws -> FriendRequestReceipt {
+    override func sendFriendRequest(contactID: Int) async throws -> FriendRequestReceipt {
         sendFriendRequestCallCount += 1
         return try sendFriendRequestResult.get()
     }
 
-    func fetchIncomingFriendRequests() async throws -> [FriendRequest] {
+    override func fetchIncomingFriendRequests() async throws -> [FriendRequest] {
         try incomingRequestsResult.get()
     }
 
-    func acceptFriendRequest(requestID: Int) async throws -> FriendRequest {
+    override func acceptFriendRequest(requestID: Int) async throws -> FriendRequest {
         try acceptRequestResult.get()
     }
 
-    func rejectFriendRequest(requestID: Int) async throws -> FriendRequest {
+    override func rejectFriendRequest(requestID: Int) async throws -> FriendRequest {
         try rejectRequestResult.get()
     }
 }
 
-final class MockProfileService: ProfileServiceProtocol {
+final class MockProfileService: ProfileService {
     var fetchProfileResult: Result<AuthenticatedUser, Error> = .success(TestFixtures.user)
     var logoffResult: Result<Void, Error> = .success(())
 
@@ -178,43 +199,51 @@ final class MockProfileService: ProfileServiceProtocol {
     private(set) var fetchProfileFallbackEmails: [String] = []
     private(set) var lastLogoffToken: String?
 
-    func fetchProfile(accessTokenOverride: String?, fallbackEmail: String) async throws -> AuthenticatedUser {
+    init() {
+        super.init(networkClient: NetworkClient(tokenProvider: { nil }))
+    }
+
+    override func fetchProfile(accessTokenOverride: String?, fallbackEmail: String) async throws -> AuthenticatedUser {
         fetchProfileCallCount += 1
         fetchProfileAccessTokenOverrides.append(accessTokenOverride)
         fetchProfileFallbackEmails.append(fallbackEmail)
         return try fetchProfileResult.get()
     }
 
-    func logoff(accessToken: String) async throws {
+    override func logoff(accessToken: String) async throws {
         lastLogoffToken = accessToken
         try logoffResult.get()
     }
 }
 
-final class MockRealtimeClient: ChatRealtimeClientProtocol {
+final class MockRealtimeClient: ChatRealtimeClient {
     private(set) var connectedToken: String?
     private(set) var disconnectCallCount = 0
     private var observers: [UUID: (ChatRealtimeEvent) -> Void] = [:]
 
-    func connect(accessToken: String) {
+    init() {
+        super.init(urlProvider: { URL(string: "ws://127.0.0.1:1/ws")! })
+    }
+
+    override func connect(accessToken: String) {
         connectedToken = accessToken
     }
 
-    func disconnect() {
+    override func disconnect() {
         connectedToken = nil
         disconnectCallCount += 1
     }
 
-    func reconnectIfNeeded() {}
+    override func reconnectIfNeeded() {}
 
     @discardableResult
-    func observe(_ handler: @escaping (ChatRealtimeEvent) -> Void) -> UUID {
+    override func observe(_ handler: @escaping (ChatRealtimeEvent) -> Void) -> UUID {
         let id = UUID()
         observers[id] = handler
         return id
     }
 
-    func removeObserver(_ token: UUID) {
+    override func removeObserver(_ token: UUID) {
         observers.removeValue(forKey: token)
     }
 
@@ -224,19 +253,19 @@ final class MockRealtimeClient: ChatRealtimeClientProtocol {
     }
 }
 
-final class SpyAuthRouter: AuthRouting {
+final class SpyAuthRouter: AuthRouter {
     private(set) var pushedRoutes: [AuthRoute] = []
     private(set) var popCount = 0
     private(set) var presentedPolicy: PolicyType?
     private(set) var dismissCount = 0
 
-    func push(_ route: AuthRoute) { pushedRoutes.append(route) }
-    func pop() { popCount += 1 }
-    func presentPolicy(_ type: PolicyType) { presentedPolicy = type }
-    func dismissSheet() { dismissCount += 1 }
+    override func push(_ route: AuthRoute) { pushedRoutes.append(route) }
+    override func pop() { popCount += 1 }
+    override func presentPolicy(_ type: PolicyType) { presentedPolicy = type }
+    override func dismissSheet() { dismissCount += 1 }
 }
 
-final class SpyMainTabRouter: MainTabRouting {
+final class SpyMainTabRouter: MainTabRouter {
     private(set) var didSwitchToContacts = false
     private(set) var openedMessagesConversation: Conversation?
     private(set) var openedContactsConversation: Conversation?
@@ -245,13 +274,13 @@ final class SpyMainTabRouter: MainTabRouting {
     private(set) var presentedSettings = false
     private(set) var dismissedProfileSheet = false
 
-    func switchToContacts() { didSwitchToContacts = true }
-    func openChatFromMessages(_ conversation: Conversation) { openedMessagesConversation = conversation }
-    func openAddFriend() { openedAddFriend = true }
-    func openFriendRequests() { openedFriendRequests = true }
-    func openChatFromContacts(_ conversation: Conversation) { openedContactsConversation = conversation }
-    func presentSettings() { presentedSettings = true }
-    func dismissProfileSheet() { dismissedProfileSheet = true }
+    override func switchToContacts() { didSwitchToContacts = true }
+    override func openChatFromMessages(_ conversation: Conversation) { openedMessagesConversation = conversation }
+    override func openAddFriend() { openedAddFriend = true }
+    override func openFriendRequests() { openedFriendRequests = true }
+    override func openChatFromContacts(_ conversation: Conversation) { openedContactsConversation = conversation }
+    override func presentSettings() { presentedSettings = true }
+    override func dismissProfileSheet() { dismissedProfileSheet = true }
 }
 
 enum TestFixtures {

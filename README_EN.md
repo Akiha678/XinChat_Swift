@@ -57,18 +57,17 @@ XinChat is an open-source iOS messaging app built with a lightweight, approachab
    View (SwiftUI)
         │  Intents / @Observable State
         ▼
-    ViewModel ──────▶ Router (NavigationStack / Sheet)
+    ViewModel ──────▶ Router (AuthRouter / MainTabRouter)
         │
         ▼
-  Service Protocol (Auth / Chat / Contact / Profile / Session / Realtime)
-        ▲
-        │  Implementations & DTO -> Model Mapping
-  Core/Services/<Domain> (Service + API)
+  Core/Services/<Domain> (AuthService / ChatService / ContactService / ProfileService)
         │
         ▼
   Core/Network (NetworkClient · APIEndpoint · APIResponse · NetworkError)
   Core/Session (SessionManager) ── Core/Storage (KeychainStore)
 ```
+
+> The project uses no Protocol abstractions: every layer depends on concrete types created and injected by `AppContainer`. Unit tests isolate networking with subclass test doubles (`Mock*` / `Spy*`) and a `URLProtocol` stub; there is no separate Domain / Data layer.
 
 ## Project Structure
 
@@ -82,9 +81,8 @@ XinChat/
 ├── Core/                                    # Shared infrastructure
 │   ├── Network/                             # Networking foundation (business layer never depends on the third-party library)
 │   │   └── HTTP/                            # HTTP component (WebSocket will live in a sibling folder)
-│   │       ├── NetworkClient.swift          # Alamofire wrapper: URL building, auth, decoding, 401, error mapping
-│   │       ├── NetworkClientProtocol.swift  # Client protocol + requestData / requestMessage helpers
-│   │       ├── APIEndpoint.swift            # Request descriptor (path / method / parameters / headers / auth)
+│   │       ├── NetworkClient.swift          # Alamofire wrapper (with requestData / requestMessage helpers)
+│   │       ├── APIEndpoint.swift            # Request descriptor struct (path / method / parameters / headers / auth)
 │   │       ├── HTTPMethod.swift             # Own HTTP method enum (isolates Alamofire)
 │   │       ├── APIResponse.swift            # Shared NetworkResponse / PageData / PageMeta envelopes
 │   │       ├── NetworkError.swift           # Unified network errors & user-facing messages
@@ -92,13 +90,12 @@ XinChat/
 │   ├── Storage/                             # Local persistence
 │   │   └── KeychainStore.swift              # Keychain-backed access token storage
 │   ├── Session/                             # Session management
-│   │   ├── SessionManager.swift             # Persistent, @Observable session state
-│   │   └── SessionManagerProtocol.swift
-│   ├── Services/                            # Domain API services (API + Service + DTO mapping + protocol)
-│   │   ├── Auth/                            # AuthAPI / AuthService / AuthServiceProtocol
-│   │   ├── Chat/                            # ChatAPI / ChatService / ChatRealtimeClient (+ protocols)
-│   │   ├── Contact/                         # ContactAPI / ContactService / ContactServiceProtocol
-│   │   └── Profile/                         # UserAPI / ProfileService / ProfileServiceProtocol
+│   │   └── SessionManager.swift             # Persistent, @Observable session state
+│   ├── Services/                            # Domain API services (API + Service + DTO mapping)
+│   │   ├── Auth/                            # AuthAPI / AuthService
+│   │   ├── Chat/                            # ChatAPI / ChatService / ChatRealtimeClient
+│   │   ├── Contact/                         # ContactAPI / ContactService
+│   │   └── Profile/                         # UserAPI / ProfileService
 │   ├── Ui/                                  # Design system components (Theme / Button / Dialog / Toast ...)
 │   └── Util/                                # EmailValidator, TimeParser, CountdownTimer,
 │                                            # LoadState, BadgeFormatter, error messaging, etc.

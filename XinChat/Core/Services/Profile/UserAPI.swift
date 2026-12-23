@@ -1,19 +1,5 @@
 /// 用户资料与登录态相关接口。
-enum UserAPI: APIEndpoint {
-    case person
-    case logoff
-
-    var path: String {
-        switch self {
-        case .person: "/user/info/person"
-        case .logoff: "/user/info/logoff"
-        }
-    }
-
-    var method: HTTPMethod {
-        switch self {
-        case .person: .get
-        case .logoff: .post
-        }
-    }
+enum UserAPI {
+    static let person = APIEndpoint(path: "/user/info/person")
+    static let logoff = APIEndpoint(path: "/user/info/logoff", method: .post)
 }

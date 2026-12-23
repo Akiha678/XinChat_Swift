@@ -6,12 +6,12 @@ import SwiftUI
 final class AppContainer {
     static let shared = AppContainer()
 
-    let sessionManager: SessionManagerProtocol
-    let authService: AuthServiceProtocol
-    let chatService: ChatServiceProtocol
-    let contactService: ContactServiceProtocol
-    let profileService: ProfileServiceProtocol
-    let realtimeClient: ChatRealtimeClientProtocol
+    let sessionManager: SessionManager
+    let authService: AuthService
+    let chatService: ChatService
+    let contactService: ContactService
+    let profileService: ProfileService
+    let realtimeClient: ChatRealtimeClient
     private let networkClient: NetworkClient
 
     private init() {
@@ -65,13 +65,13 @@ final class AppContainer {
 
     // MARK: - Auth ViewModels
 
-    func makeLoginViewModel(router: AuthRouting) -> LoginViewModel {
+    func makeLoginViewModel(router: AuthRouter) -> LoginViewModel {
         LoginViewModel(service: authService, router: router)
     }
 
     func makePasswordInputViewModel(
         account: String,
-        router: AuthRouting,
+        router: AuthRouter,
         onSwitchToVerifyCode: @escaping () -> Void,
         onAuthenticated: @escaping (AuthenticatedSession) -> Void
     ) -> PasswordInputViewModel {
@@ -86,7 +86,7 @@ final class AppContainer {
 
     func makeVerifyCodeInputViewModel(
         email: String,
-        router: AuthRouting,
+        router: AuthRouter,
         onAuthenticated: @escaping (AuthenticatedSession) -> Void
     ) -> VerifyCodeInputViewModel {
         VerifyCodeInputViewModel(
@@ -99,7 +99,7 @@ final class AppContainer {
 
     func makeResetPasswordViewModel(
         initialEmail: String,
-        router: AuthRouting
+        router: AuthRouter
     ) -> ResetPasswordViewModel {
         ResetPasswordViewModel(
             initialEmail: initialEmail,
@@ -115,7 +115,7 @@ final class AppContainer {
     }
 
     func makeConversationListViewModel(
-        router: MainTabRouting,
+        router: MainTabRouter,
         onUnreadCountChanged: @escaping (Int) -> Void
     ) -> ConversationListViewModel {
         ConversationListViewModel(
@@ -138,7 +138,7 @@ final class AppContainer {
         )
     }
 
-    func makeContactsListViewModel(router: MainTabRouting) -> ContactsListViewModel {
+    func makeContactsListViewModel(router: MainTabRouter) -> ContactsListViewModel {
         ContactsListViewModel(
             contactService: contactService,
             chatService: chatService,
@@ -147,11 +147,11 @@ final class AppContainer {
         )
     }
 
-    func makeAddFriendViewModel(router: MainTabRouting) -> AddFriendViewModel {
+    func makeAddFriendViewModel(router: MainTabRouter) -> AddFriendViewModel {
         AddFriendViewModel(service: contactService, router: router)
     }
 
-    func makeFriendRequestsViewModel(router: MainTabRouting) -> FriendRequestsViewModel {
+    func makeFriendRequestsViewModel(router: MainTabRouter) -> FriendRequestsViewModel {
         FriendRequestsViewModel(
             service: contactService,
             router: router,
@@ -161,7 +161,7 @@ final class AppContainer {
 
     func makeProfileViewModel(
         user: AuthenticatedUser,
-        router: MainTabRouting,
+        router: MainTabRouter,
         onLogout: @escaping () -> Void,
         onProfileUpdated: @escaping (AuthenticatedUser) -> Void
     ) -> ProfileViewModel {

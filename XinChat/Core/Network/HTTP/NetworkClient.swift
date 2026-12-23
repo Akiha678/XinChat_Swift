@@ -1,10 +1,10 @@
 import Alamofire
 import Foundation
 
-/// 基于 Alamofire 的统一 HTTP 客户端实现。
+/// 基于 Alamofire 的统一 HTTP 客户端。
 /// 负责 URL 组装、参数编码、鉴权头注入、状态码校验、JSON 解码、401 失效通知、错误映射与调试日志。
-/// 业务层只依赖 `NetworkClientProtocol` 与 `APIEndpoint`，不直接接触 Alamofire。
-final class NetworkClient: NetworkClientProtocol {
+/// 业务层只依赖 `APIEndpoint` 与 `NetworkClient`，不直接接触 Alamofire。
+class NetworkClient {
     private nonisolated struct ServerErrorBody: Decodable, Sendable {
         let message: String?
     }
@@ -45,9 +45,11 @@ final class NetworkClient: NetworkClientProtocol {
         onUnauthorized = handler
     }
 
-    /// 轻量请求用于触发获取网络权限弹窗
-    func triggerSystemNetworkPermission() {
-        session.request(activeBaseURL, method: .head).response { _ in }
+    /// 轻量请求用于触发获取网络权限弹窗；`completion` 仅在需要等待请求结束时使用（如测试）。
+    func triggerSystemNetworkPermission(completion: (() -> Void)? = nil) {
+        session.request(activeBaseURL, method: .head).response { _ in
+            completion?()
+        }
     }
 
     func request<T: Decodable & Sendable>(
@@ -151,6 +153,50 @@ final class NetworkClient: NetworkClientProtocol {
             return underlying
         }
         return URLError(.unknown, userInfo: [NSLocalizedDescriptionKey: error.localizedDescription])
+    }
+}
+
+extension NetworkClient {
+    func request<T: Decodable & Sendable>(
+        _ endpoint: APIEndpoint,
+        responseType: T.Type
+    ) async throws -> T {
+        try await request(endpoint, responseType: responseType, accessTokenOverride: nil)
+    }
+
+    /// 请求 `NetworkResponse<T>` 包装接口并解包 `data`；业务 code 非成功时抛出 `NetworkError.server`。
+    func requestData<T: Decodable & Sendable>(
+        _ endpoint: APIEndpoint,
+        as type: T.Type,
+        accessTokenOverride: String? = nil
+    ) async throws -> T {
+        let response = try await request(
+            endpoint,
+            responseType: APIResponseDTO<T>.self,
+            accessTokenOverride: accessTokenOverride
+        )
+        try validate(response)
+        guard let data = response.data else {
+            throw NetworkError.invalidResponse
+        }
+        return data
+    }
+
+    /// 请求 `NetworkResponse<String>` 的接口，优先返回 `data`，缺省回退到 `message`。
+    func requestMessage(_ endpoint: APIEndpoint, defaultMessage: String) async throws -> String {
+        let response = try await request(
+            endpoint,
+            responseType: APIResponseDTO<String>.self,
+            accessTokenOverride: nil
+        )
+        try validate(response)
+        return response.data ?? response.message ?? defaultMessage
+    }
+
+    private func validate<T: Decodable & Sendable>(_ response: APIResponseDTO<T>) throws {
+        if let code = response.code, code != 1000 && code != 200 {
+            throw NetworkError.server(statusCode: code, message: response.message)
+        }
     }
 }
 

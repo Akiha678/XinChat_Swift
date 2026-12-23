@@ -4,9 +4,9 @@ import Observation
 /// 会话列表页面 ViewModel（会话列表与未读总数的唯一数据源）。
 @Observable
 final class ConversationListViewModel {
-    private let service: ChatServiceProtocol
-    private let realtimeClient: ChatRealtimeClientProtocol
-    private let router: MainTabRouting
+    private let service: ChatService
+    private let realtimeClient: ChatRealtimeClient
+    private let router: MainTabRouter
     private let onUnreadCountChanged: (Int) -> Void
 
     private var realtimeObserver: UUID?
@@ -29,9 +29,9 @@ final class ConversationListViewModel {
     }
 
     init(
-        service: ChatServiceProtocol,
-        realtimeClient: ChatRealtimeClientProtocol,
-        router: MainTabRouting,
+        service: ChatService,
+        realtimeClient: ChatRealtimeClient,
+        router: MainTabRouter,
         onUnreadCountChanged: @escaping (Int) -> Void
     ) {
         self.service = service

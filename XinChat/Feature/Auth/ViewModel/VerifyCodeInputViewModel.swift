@@ -7,8 +7,8 @@ final class VerifyCodeInputViewModel {
     let email: String
     let codeLength: Int = 4
 
-    private let service: AuthServiceProtocol
-    private let router: AuthRouting
+    private let service: AuthService
+    private let router: AuthRouter
     private let onAuthenticated: (AuthenticatedSession) -> Void
     private let countdownTimer = CountdownTimer()
     private var countdownStarted = false
@@ -39,8 +39,8 @@ final class VerifyCodeInputViewModel {
 
     init(
         email: String,
-        service: AuthServiceProtocol,
-        router: AuthRouting,
+        service: AuthService,
+        router: AuthRouter,
         initialRemainingSeconds: Int = 60,
         onAuthenticated: @escaping (AuthenticatedSession) -> Void
     ) {

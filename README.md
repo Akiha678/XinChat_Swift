@@ -59,18 +59,17 @@ XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量�
    View (SwiftUI)
         │  用户意图 / @Observable 状态绑定
         ▼
-    ViewModel ──────▶ Router (NavigationStack / Sheet)
+    ViewModel ──────▶ Router (AuthRouter / MainTabRouter)
         │
         ▼
-  Service Protocol (Auth / Chat / Contact / Profile / Session / Realtime)
-        ▲
-        │  实现 & DTO -> Model 映射
-  Core/Services/<Domain>（Service + API）
+  Core/Services/<Domain>（AuthService / ChatService / ContactService / ProfileService）
         │
         ▼
   Core/Network（NetworkClient · APIEndpoint · APIResponse · NetworkError）
   Core/Session（SessionManager）── Core/Storage（KeychainStore）
 ```
+
+> 项目不使用 Protocol 抽象：各层直接依赖具体类型，由 `AppContainer` 统一创建并注入；单元测试通过继承替身（`Mock*` / `Spy*` 子类）与 `URLProtocol` 测试桩隔离网络，没有独立的 Domain / Data 层。
 
 ## 项目目录
 
@@ -84,9 +83,8 @@ XinChat/
 ├── Core/                                    # 跨模块共享的基础设施
 │   ├── Network/                             # 网络基础设施（业务层不直接依赖第三方网络库）
 │   │   └── HTTP/                            # HTTP 组件（WebSocket 后续置于同级目录）
-│   │       ├── NetworkClient.swift          # Alamofire 封装：URL 组装、鉴权、解包、401 通知、错误映射
-│   │       ├── NetworkClientProtocol.swift  # 客户端协议 + requestData / requestMessage 便捷方法
-│   │       ├── APIEndpoint.swift            # 请求描述协议（path / method / parameters / headers / 鉴权）
+│   │       ├── NetworkClient.swift          # Alamofire 封装（含 requestData / requestMessage 等便捷方法）
+│   │       ├── APIEndpoint.swift            # 请求描述结构（path / method / parameters / headers / 鉴权）
 │   │       ├── HTTPMethod.swift             # 自有 HTTP 方法枚举（隔离 Alamofire）
 │   │       ├── APIResponse.swift            # NetworkResponse / PageData / PageMeta 通用响应包装
 │   │       ├── NetworkError.swift           # 统一网络错误与用户文案
@@ -94,13 +92,12 @@ XinChat/
 │   ├── Storage/                             # 本地持久化
 │   │   └── KeychainStore.swift              # 访问令牌 Keychain 安全存储
 │   ├── Session/                             # 登录态管理
-│   │   ├── SessionManager.swift             # 会话持久化与 @Observable 登录状态
-│   │   └── SessionManagerProtocol.swift
-│   ├── Services/                            # 业务域接口服务（API 定义 + Service + DTO 映射 + 协议）
-│   │   ├── Auth/                            # AuthAPI / AuthService / AuthServiceProtocol
-│   │   ├── Chat/                            # ChatAPI / ChatService / ChatRealtimeClient（含协议）
-│   │   ├── Contact/                         # ContactAPI / ContactService / ContactServiceProtocol
-│   │   └── Profile/                         # UserAPI / ProfileService / ProfileServiceProtocol
+│   │   └── SessionManager.swift             # 会话持久化与 @Observable 登录状态
+│   ├── Services/                            # 业务域接口服务（API 定义 + Service + DTO 映射）
+│   │   ├── Auth/                            # AuthAPI / AuthService
+│   │   ├── Chat/                            # ChatAPI / ChatService / ChatRealtimeClient
+│   │   ├── Contact/                         # ContactAPI / ContactService
+│   │   └── Profile/                         # UserAPI / ProfileService
 │   ├── Ui/                                  # 设计系统组件（Theme / Button / Dialog / Toast ...）
 │   └── Util/                                # EmailValidator, TimeParser, CountdownTimer,
 │                                            # LoadState, BadgeFormatter, 错误文案等

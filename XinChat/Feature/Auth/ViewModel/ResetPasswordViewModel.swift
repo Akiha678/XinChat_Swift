@@ -4,8 +4,8 @@ import Observation
 /// 账号找回与密码重置 ViewModel。
 @Observable
 final class ResetPasswordViewModel {
-    private let service: AuthServiceProtocol
-    private let router: AuthRouting
+    private let service: AuthService
+    private let router: AuthRouter
     private let countdownTimer = CountdownTimer()
     private var sendCodeTask: Task<Void, Never>?
     private var submitTask: Task<Void, Never>?
@@ -38,8 +38,8 @@ final class ResetPasswordViewModel {
 
     init(
         initialEmail: String,
-        service: AuthServiceProtocol,
-        router: AuthRouting
+        service: AuthService,
+        router: AuthRouter
     ) {
         self.email = initialEmail
         self.service = service

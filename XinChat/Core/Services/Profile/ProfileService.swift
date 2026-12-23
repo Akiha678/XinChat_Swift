@@ -1,10 +1,10 @@
 import Foundation
 
 /// 用户资料服务：封装 `/user/info` 接口调用与 DTO → Model 映射。
-final class ProfileService: ProfileServiceProtocol {
-    private let networkClient: NetworkClientProtocol
+class ProfileService {
+    private let networkClient: NetworkClient
 
-    init(networkClient: NetworkClientProtocol) {
+    init(networkClient: NetworkClient) {
         self.networkClient = networkClient
     }
 
@@ -23,6 +23,13 @@ final class ProfileService: ProfileServiceProtocol {
             as: Bool.self,
             accessTokenOverride: accessToken
         )
+    }
+}
+
+extension ProfileService {
+    /// 使用当前会话令牌获取资料（个人中心刷新资料时使用）。
+    func fetchProfile(fallbackEmail: String = "") async throws -> AuthenticatedUser {
+        try await fetchProfile(accessTokenOverride: nil, fallbackEmail: fallbackEmail)
     }
 }
 

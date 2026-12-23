@@ -20,17 +20,9 @@ enum AuthModalRoute: Identifiable {
     }
 }
 
-/// 认证模块路由协议，解耦 ViewModel 与 SwiftUI 导航状态。
-protocol AuthRouting: AnyObject {
-    func push(_ route: AuthRoute)
-    func pop()
-    func presentPolicy(_ type: PolicyType)
-    func dismissSheet()
-}
-
 /// 认证流程路由协调器，统一管理 NavigationStack 栈与模态弹窗状态。
 @Observable
-final class AuthRouter: AuthRouting {
+class AuthRouter {
     var path: [AuthRoute] = []
     var presentedSheet: AuthModalRoute?
 

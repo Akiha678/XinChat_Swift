@@ -4,8 +4,8 @@ import Observation
 /// 个人中心页面 ViewModel：展示用户资料、进入时拉取最新资料，并处理菜单与退出登录交互。
 @Observable
 final class ProfileViewModel {
-    private let service: ProfileServiceProtocol
-    private let router: MainTabRouting
+    private let service: ProfileService
+    private let router: MainTabRouter
     private let onLogout: () -> Void
     private let onProfileUpdated: (AuthenticatedUser) -> Void
     private var currentUser: AuthenticatedUser
@@ -18,8 +18,8 @@ final class ProfileViewModel {
 
     init(
         user: AuthenticatedUser,
-        service: ProfileServiceProtocol,
-        router: MainTabRouting,
+        service: ProfileService,
+        router: MainTabRouter,
         onLogout: @escaping () -> Void,
         onProfileUpdated: @escaping (AuthenticatedUser) -> Void = { _ in }
     ) {

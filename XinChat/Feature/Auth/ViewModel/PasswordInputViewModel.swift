@@ -5,8 +5,8 @@ import Observation
 @Observable
 final class PasswordInputViewModel {
     let account: String
-    private let service: AuthServiceProtocol
-    private let router: AuthRouting
+    private let service: AuthService
+    private let router: AuthRouter
     private let onSwitchToVerifyCode: () -> Void
     private let onAuthenticated: (AuthenticatedSession) -> Void
     private var loginTask: Task<Void, Never>?
@@ -22,8 +22,8 @@ final class PasswordInputViewModel {
 
     init(
         account: String,
-        service: AuthServiceProtocol,
-        router: AuthRouting,
+        service: AuthService,
+        router: AuthRouter,
         onSwitchToVerifyCode: @escaping () -> Void,
         onAuthenticated: @escaping (AuthenticatedSession) -> Void
     ) {

@@ -16,8 +16,8 @@ final class ChatDetailViewModel {
 
     private let conversationID: Int
     private let currentUserID: Int
-    private let service: ChatServiceProtocol
-    private let realtimeClient: ChatRealtimeClientProtocol
+    private let service: ChatService
+    private let realtimeClient: ChatRealtimeClient
 
     private var realtimeObserver: UUID?
     private var loadTask: Task<Void, Never>?
@@ -44,8 +44,8 @@ final class ChatDetailViewModel {
     init(
         conversation: Conversation,
         currentUserID: Int,
-        service: ChatServiceProtocol,
-        realtimeClient: ChatRealtimeClientProtocol,
+        service: ChatService,
+        realtimeClient: ChatRealtimeClient,
         pageSize: Int = 50
     ) {
         self.title = conversation.name

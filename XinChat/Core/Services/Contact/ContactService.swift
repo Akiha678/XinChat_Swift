@@ -2,10 +2,10 @@ import Foundation
 
 /// 联系人与好友服务：统一封装好友列表、用户搜索与好友申请接口调用及 DTO → Model 映射。
 /// `/contact/*` 接口返回裸 JSON，直接解码为 DTO 数组或对象。
-final class ContactService: ContactServiceProtocol {
-    private let networkClient: NetworkClientProtocol
+class ContactService {
+    private let networkClient: NetworkClient
 
-    init(networkClient: NetworkClientProtocol) {
+    init(networkClient: NetworkClient) {
         self.networkClient = networkClient
     }
 

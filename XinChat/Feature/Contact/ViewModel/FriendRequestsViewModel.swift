@@ -4,9 +4,9 @@ import Observation
 /// 好友申请收件箱 ViewModel。
 @Observable
 final class FriendRequestsViewModel {
-    private let service: ContactServiceProtocol
-    private let router: MainTabRouting
-    private let realtimeClient: ChatRealtimeClientProtocol?
+    private let service: ContactService
+    private let router: MainTabRouter
+    private let realtimeClient: ChatRealtimeClient?
     private var realtimeObserver: UUID?
     private var refreshTask: Task<Void, Never>?
     /// 刷新代次：并发刷新或处理申请后丢弃过期响应，避免旧数据覆盖新状态。
@@ -31,9 +31,9 @@ final class FriendRequestsViewModel {
     }
 
     init(
-        service: ContactServiceProtocol,
-        router: MainTabRouting,
-        realtimeClient: ChatRealtimeClientProtocol? = nil
+        service: ContactService,
+        router: MainTabRouter,
+        realtimeClient: ChatRealtimeClient? = nil
     ) {
         self.service = service
         self.router = router
