@@ -1,6 +1,6 @@
 # XinChat Swift 接口文档
 
-本文档是 XinChat iOS 客户端（`XinChat_Swift`）的接口契约说明，与服务端 `XinChat_SpringBoot/docs/API.md` 及客户端 `Services` 目录（`AuthService` / `ChatService` / `UserAPI` / `NetworkClient` 及其内部 DTO）实现保持同步。
+本文档是 XinChat iOS 客户端（`XinChat_Swift`）的接口契约说明，与服务端 `XinChat_SpringBoot/docs/API.md` 及客户端 `Core/Network`、`Core/Services`（`NetworkClient` / `AuthService` / `ChatService` / `ContactService` / `ProfileService` 等，直接解码为 Model）实现保持同步。
 
 - 最后同步：2026-12-20
 - 服务端默认端口：`8080`
@@ -182,8 +182,8 @@
 
 客户端处理流程：
 
-1. 解码 `AuthTokenDTO`（`token` / `expire` / `createdAt`），由 `expire` 计算绝对过期时间；
-2. 使用刚签发的 `token` 作为 `accessTokenOverride` 调用 `GET /user/info/person` 获取 `UserProfileDTO`；
+1. 解码 `AuthToken`（`token` / `expire` / `createdAt`），由 `expire` 计算绝对过期时间；
+2. 使用刚签发的 `token` 作为 `accessTokenOverride` 调用 `GET /user/info/person` 解码 `AuthenticatedUser`；
 3. 组装 `AuthenticatedSession`（`email` 缺失时用登录邮箱兜底，`avatarColor` 缺失时按服务端注册规则补算）；
 4. 写入 Keychain / SessionManager 并连接 WebSocket。
 
@@ -305,7 +305,7 @@
 { "addresseeId": 202, "message": "你好，我想添加你为好友" }
 ```
 
-客户端 `FriendRequestReceiptDTO` 仅解码其中的 `id`，忽略其余字段。
+客户端 `FriendRequestReceipt` 仅解码其中的 `id`，忽略其余字段。
 
 ---
 

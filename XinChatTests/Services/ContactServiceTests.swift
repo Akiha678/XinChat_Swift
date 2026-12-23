@@ -10,7 +10,7 @@ struct ContactServiceTests {
         network.handler = { endpoint in
             #expect(endpoint.path == "/contact/friends")
             return [
-                ContactDTO(
+                Contact(
                     id: 202,
                     name: "Bob",
                     username: "bob",
@@ -36,7 +36,7 @@ struct ContactServiceTests {
             #expect(endpoint.method == .post)
             #expect(endpoint.parameters?["addresseeId"] as? Int == 202)
             #expect(endpoint.parameters?["message"] as? String == "你好，我想添加你为好友")
-            return FriendRequestReceiptDTO(id: 88)
+            return FriendRequestReceipt(id: 88)
         }
 
         let repo = ContactService(networkClient: network)

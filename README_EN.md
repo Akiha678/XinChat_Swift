@@ -10,9 +10,9 @@
 
 ## Overview
 
-XinChat is an open-source iOS messaging app built with a lightweight, approachable **simple MVVM + SwiftUI** architecture: `Core/Network` (network client and shared response envelopes), `Core/Services/<Domain>` (per-domain API definitions, DTO mapping, and realtime), `Core/Session` / `Core/Storage` (session state and Keychain storage), `Model` / `ViewModel` / `View` inside each `Feature/<Module>`, and `Core/Ui` (design system components). `AppContainer` creates the services and injects them into ViewModels, with zero `UIKit` dependencies.
+XinChat is an open-source iOS messaging app built with a lightweight, approachable **simple MVVM + SwiftUI** architecture: `Core/Network` (network client and shared response envelopes), `Core/Services/<Domain>` (per-domain API definitions, services, and realtime), `Core/Session` / `Core/Storage` (session state and Keychain storage), `Model` / `ViewModel` / `View` inside each `Feature/<Module>`, and `Core/Ui` (design system components). `AppContainer` creates the services and injects them into ViewModels, with zero `UIKit` dependencies.
 
-> There is no forced split into Domain / Data / Presentation layers. DTOs live alongside their Service and map directly to Models, keeping the codebase easy to learn and iterate on for small-to-medium projects.
+> There is no extra DTO / Domain / Data layer: models conform to `Decodable` and services decode server JSON directly, keeping a simple MVVM + SwiftUI codebase that is easy to learn and iterate on for small-to-medium projects.
 
 ## 📱 Project View
 
@@ -44,10 +44,10 @@ XinChat is an open-source iOS messaging app built with a lightweight, approachab
 | Language | Swift | Application logic with Swift Concurrency |
 | UI | SwiftUI | Pure declarative screens, haptics, and navigation |
 | State | Observation (`@Observable`) | Reactive ViewModel state |
-| Networking | Alamofire 5.12.2 | HTTP requests, validation, and DTO `async/await` decoding |
+| Networking | Alamofire 5.12.2 | HTTP requests, validation, and model `async/await` decoding |
 | Realtime | URLSessionWebSocketTask | Push events, heartbeat, and exponential backoff reconnect |
 | Secure storage | Keychain Services | Access token storage |
-| Architecture | Simple MVVM | Lightweight Model / Service / ViewModel / View split; DTOs live with their Service |
+| Architecture | Simple MVVM | Lightweight Model / Service / ViewModel / View split; models decode server JSON directly |
 | Testing | Swift Testing (`XinChatTests`) | Unit tests for Services, Utils, and ViewModels |
 | Dependencies | Swift Package Manager | Third-party package management |
 
@@ -67,7 +67,7 @@ XinChat is an open-source iOS messaging app built with a lightweight, approachab
   Core/Session (SessionManager) ── Core/Storage (KeychainStore)
 ```
 
-> The project uses no Protocol abstractions: every layer depends on concrete types created and injected by `AppContainer`. Unit tests isolate networking with subclass test doubles (`Mock*` / `Spy*`) and a `URLProtocol` stub; there is no separate Domain / Data layer.
+> The project uses no Protocol abstractions: every layer depends on concrete types created and injected by `AppContainer`. Unit tests isolate networking with subclass test doubles (`Mock*` / `Spy*`) and a `URLProtocol` stub; there is no separate Domain / Data / DTO layer.
 
 ## Project Structure
 
@@ -91,7 +91,7 @@ XinChat/
 │   │   └── KeychainStore.swift              # Keychain-backed access token storage
 │   ├── Session/                             # Session management
 │   │   └── SessionManager.swift             # Persistent, @Observable session state
-│   ├── Services/                            # Domain API services (API + Service + DTO mapping)
+│   ├── Services/                            # Domain API services (API + Service, decoding directly into models)
 │   │   ├── Auth/                            # AuthAPI / AuthService
 │   │   ├── Chat/                            # ChatAPI / ChatService / ChatRealtimeClient
 │   │   ├── Contact/                         # ContactAPI / ContactService

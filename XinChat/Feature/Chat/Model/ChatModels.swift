@@ -1,7 +1,7 @@
 import Foundation
 
 /// 联系人模型。
-nonisolated struct Contact: Equatable, Hashable, Identifiable, Sendable {
+nonisolated struct Contact: Decodable, Equatable, Hashable, Identifiable, Sendable {
     let id: Int
     let name: String
     let username: String
@@ -10,12 +10,12 @@ nonisolated struct Contact: Equatable, Hashable, Identifiable, Sendable {
 }
 
 /// 好友申请提交回执。
-nonisolated struct FriendRequestReceipt: Equatable, Sendable {
+nonisolated struct FriendRequestReceipt: Decodable, Equatable, Sendable {
     let id: Int
 }
 
 /// 好友申请模型。
-nonisolated struct FriendRequest: Equatable, Hashable, Identifiable, Sendable {
+nonisolated struct FriendRequest: Decodable, Equatable, Hashable, Identifiable, Sendable {
     let id: Int
     let requester: Contact
     let addressee: Contact
@@ -25,7 +25,7 @@ nonisolated struct FriendRequest: Equatable, Hashable, Identifiable, Sendable {
 }
 
 /// 会话模型。
-nonisolated struct Conversation: Equatable, Hashable, Identifiable, Sendable {
+nonisolated struct Conversation: Decodable, Equatable, Hashable, Identifiable, Sendable {
     let id: Int
     let peerId: Int
     let name: String
@@ -40,7 +40,7 @@ nonisolated struct Conversation: Equatable, Hashable, Identifiable, Sendable {
 }
 
 /// 聊天消息模型。
-nonisolated struct ChatMessage: Equatable, Hashable, Identifiable, Sendable {
+nonisolated struct ChatMessage: Decodable, Equatable, Hashable, Identifiable, Sendable {
     let id: Int
     let conversationId: Int
     let senderId: Int
@@ -52,6 +52,39 @@ nonisolated struct ChatMessage: Equatable, Hashable, Identifiable, Sendable {
 
     func isOutgoing(currentUserID: Int) -> Bool {
         senderId == currentUserID
+    }
+}
+
+extension ChatMessage {
+    private enum CodingKeys: String, CodingKey {
+        case id, conversationId, senderId, content, type, createdAt
+        case userId, sessionId, createTime
+    }
+
+    private enum ContentKeys: String, CodingKey {
+        case type, data
+    }
+
+    /// 兼容两种消息结构：
+    /// - REST 消息（`MsgResponse`）：userId / sessionId / content { type, data } / createTime
+    /// - WebSocket 推送（`ChatMessageResponse`）：conversationId / senderId / content / type / createdAt
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(Int.self, forKey: .id)
+        if let conversationId = try container.decodeIfPresent(Int.self, forKey: .conversationId) {
+            self.conversationId = conversationId
+            senderId = try container.decode(Int.self, forKey: .senderId)
+            content = try container.decode(String.self, forKey: .content)
+            type = try container.decode(String.self, forKey: .type)
+            createdAt = try container.decode(String.self, forKey: .createdAt)
+        } else {
+            conversationId = try container.decode(Int.self, forKey: .sessionId)
+            senderId = try container.decode(Int.self, forKey: .userId)
+            let payload = try container.nestedContainer(keyedBy: ContentKeys.self, forKey: .content)
+            content = try payload.decode(String.self, forKey: .data)
+            type = try payload.decode(String.self, forKey: .type)
+            createdAt = try container.decode(String.self, forKey: .createTime)
+        }
     }
 }
 

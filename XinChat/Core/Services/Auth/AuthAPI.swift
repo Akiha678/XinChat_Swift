@@ -1,5 +1,7 @@
 /// 认证模块接口集合。
 enum AuthAPI {
+
+    // 登录
     static func login(username: String, password: String) -> APIEndpoint {
         APIEndpoint(
             path: "/auth/login",
@@ -9,6 +11,7 @@ enum AuthAPI {
         )
     }
 
+    // 发送邮件验证码
     static func sendEmailLoginCode(email: String) -> APIEndpoint {
         APIEndpoint(
             path: "/auth/login/emailCode",
@@ -18,6 +21,7 @@ enum AuthAPI {
         )
     }
 
+    
     static func sendRegisterCode(email: String) -> APIEndpoint {
         APIEndpoint(
             path: "/auth/register/code",

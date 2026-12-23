@@ -1,6 +1,6 @@
 import Foundation
 
-/// 认证服务：封装登录、验证码、注册、改密、退出登录等接口调用与 DTO → Model 映射。
+/// 认证服务：封装登录、验证码、注册、改密、退出登录等接口调用。
 /// 登录后拉取用户资料、吊销令牌等 `/user/info` 操作委托给 `ProfileService`。
 class AuthService {
     private let networkClient: NetworkClient
@@ -12,11 +12,10 @@ class AuthService {
     }
 
     func login(username: String, password: String) async throws -> AuthenticatedSession {
-        let dto = try await networkClient.request(
+        try await networkClient.request(
             AuthAPI.login(username: username, password: password),
-            responseType: LoginResponseDTO.self
+            responseType: AuthenticatedSession.self
         )
-        return dto.toModel()
     }
 
     /// 发送邮箱验证码。仅在主接口明确不支持（404/405）时回退至注册验证码接口，
@@ -38,24 +37,24 @@ class AuthService {
     /// 邮箱验证码登录（新用户未注册自动注册，已注册直接登录）。
     /// 服务端 `/auth/login/email` 只返回令牌，需要再用该令牌获取一次当前用户资料。
     func loginByEmail(email: String, code: String) async throws -> AuthenticatedSession {
-        let tokenPayload: AuthTokenDTO
+        let token: AuthToken
         do {
-            tokenPayload = try await networkClient.requestData(
+            token = try await networkClient.requestData(
                 AuthAPI.loginByEmail(email: email, code: code),
-                as: AuthTokenDTO.self
+                as: AuthToken.self
             )
         } catch let NetworkError.server(statusCode, _) where statusCode == 404 || statusCode == 405 {
             return try await fallbackAutoRegister(email: email, code: code)
         }
 
         let user = try await profileService.fetchProfile(
-            accessTokenOverride: tokenPayload.token,
+            accessTokenOverride: token.token,
             fallbackEmail: email
         )
         return AuthenticatedSession(
             user: user,
-            accessToken: tokenPayload.token,
-            expiresAt: tokenPayload.expiresAtISO8601
+            accessToken: token.token,
+            expiresAt: token.expiresAt
         )
     }
 
@@ -82,11 +81,10 @@ class AuthService {
     private func fallbackAutoRegister(email: String, code: String) async throws -> AuthenticatedSession {
         let autoPassword = UUID().uuidString
         do {
-            let dto = try await networkClient.request(
+            return try await networkClient.request(
                 AuthAPI.register(email: email, code: code, password: autoPassword),
-                responseType: LoginResponseDTO.self
+                responseType: AuthenticatedSession.self
             )
-            return dto.toModel()
         } catch let NetworkError.server(statusCode, _) where statusCode == 409 {
             throw NetworkError.server(
                 statusCode: 409,
@@ -94,45 +92,4 @@ class AuthService {
             )
         }
     }
-}
-
-// MARK: - 接口响应模型（仅服务层内部使用）
-
-nonisolated struct LoginResponseDTO: Decodable, Sendable {
-    let id: Int
-    let username: String
-    let displayName: String
-    let email: String
-    let avatarColor: Int
-    let accessToken: String
-    let expiresAt: String
-
-    func toModel() -> AuthenticatedSession {
-        AuthenticatedSession(
-            user: AuthenticatedUser(
-                id: id,
-                username: username,
-                displayName: displayName,
-                email: email,
-                avatarColor: avatarColor
-            ),
-            accessToken: accessToken,
-            expiresAt: expiresAt
-        )
-    }
-}
-
-/// `/auth/login/email` 返回的令牌载荷（服务端 AuthResponse：token / expire / createdAt）。
-nonisolated struct AuthTokenDTO: Decodable, Sendable {
-    let token: String
-    let expire: Int?
-    let createdAt: Int?
-
-    /// 将服务端返回的相对有效秒数转换为会话所需的绝对过期时间字符串。
-    var expiresAtISO8601: String {
-        let lifetime = TimeInterval(expire ?? Self.defaultLifetimeSeconds)
-        return Date().addingTimeInterval(max(lifetime, 0)).ISO8601Format()
-    }
-
-    private static let defaultLifetimeSeconds = 7 * 24 * 60 * 60
 }

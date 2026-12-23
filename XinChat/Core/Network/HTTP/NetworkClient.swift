@@ -55,7 +55,7 @@ class NetworkClient {
     func request<T: Decodable & Sendable>(
         _ endpoint: APIEndpoint,
         responseType: T.Type,
-        accessTokenOverride: String?
+        accessTokenOverride: String? = nil
     ) async throws -> T {
         let url = activeBaseURL.appending(path: endpoint.path)
         let headers = makeHeaders(for: endpoint, accessTokenOverride: accessTokenOverride)
@@ -157,13 +157,6 @@ class NetworkClient {
 }
 
 extension NetworkClient {
-    func request<T: Decodable & Sendable>(
-        _ endpoint: APIEndpoint,
-        responseType: T.Type
-    ) async throws -> T {
-        try await request(endpoint, responseType: responseType, accessTokenOverride: nil)
-    }
-
     /// 请求 `NetworkResponse<T>` 包装接口并解包 `data`；业务 code 非成功时抛出 `NetworkError.server`。
     func requestData<T: Decodable & Sendable>(
         _ endpoint: APIEndpoint,
@@ -172,7 +165,7 @@ extension NetworkClient {
     ) async throws -> T {
         let response = try await request(
             endpoint,
-            responseType: APIResponseDTO<T>.self,
+            responseType: APIResponse<T>.self,
             accessTokenOverride: accessTokenOverride
         )
         try validate(response)
@@ -186,14 +179,14 @@ extension NetworkClient {
     func requestMessage(_ endpoint: APIEndpoint, defaultMessage: String) async throws -> String {
         let response = try await request(
             endpoint,
-            responseType: APIResponseDTO<String>.self,
+            responseType: APIResponse<String>.self,
             accessTokenOverride: nil
         )
         try validate(response)
         return response.data ?? response.message ?? defaultMessage
     }
 
-    private func validate<T: Decodable & Sendable>(_ response: APIResponseDTO<T>) throws {
+    private func validate<T: Decodable & Sendable>(_ response: APIResponse<T>) throws {
         if let code = response.code, code != 1000 && code != 200 {
             throw NetworkError.server(statusCode: code, message: response.message)
         }

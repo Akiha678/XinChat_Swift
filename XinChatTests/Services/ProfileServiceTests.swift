@@ -4,20 +4,20 @@ import Testing
 
 @Suite("ProfileService")
 struct ProfileServiceTests {
-    @Test("fetchProfile requests current user profile without token override and maps UserProfileDTO")
+    @Test("fetchProfile requests current user profile and fills missing email with fallback")
     func fetchProfileMapping() async throws {
         let network = MockNetworkClient()
         network.handler = { endpoint in
             #expect(endpoint.path == "/user/info/person")
             #expect(endpoint.requiresAuthentication)
-            return APIResponseDTO(
+            return APIResponse(
                 code: 1000,
                 message: "success",
-                data: UserProfileDTO(
+                data: AuthenticatedUser(
                     id: 7,
-                    unionid: "alice",
-                    nickName: "Alice",
-                    email: nil,
+                    username: "alice",
+                    displayName: "Alice",
+                    email: "",
                     avatarColor: 3
                 )
             )

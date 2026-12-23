@@ -10,9 +10,9 @@
 
 ## 项目简介
 
-XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量、直观的 **简单 MVVM + SwiftUI** 架构：`Core/Network`（网络客户端与通用响应包装）、`Core/Services/<Domain>`（按业务域划分的接口定义、DTO 映射与实时通信）、`Core/Session` / `Core/Storage`（登录态管理与 Keychain 安全存储）、`Feature/<Module>` 下的 `Model`（纯数据模型）/ `ViewModel`（页面状态与业务逻辑）/ `View`（SwiftUI 界面）、`Core/Ui`（`DesignSystem` 组件）各司其职，通过 `AppContainer` 统一创建服务并注入 ViewModel，零 `UIKit` 依赖。
+XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量、直观的 **简单 MVVM + SwiftUI** 架构：`Core/Network`（网络客户端与通用响应包装）、`Core/Services/<Domain>`（按业务域划分的接口定义、服务与实时通信）、`Core/Session` / `Core/Storage`（登录态管理与 Keychain 安全存储）、`Feature/<Module>` 下的 `Model`（数据模型）/ `ViewModel`（页面状态与业务逻辑）/ `View`（SwiftUI 界面）、`Core/Ui`（`DesignSystem` 组件）各司其职，通过 `AppContainer` 统一创建服务并注入 ViewModel，零 `UIKit` 依赖。
 
-> 不强制拆分 Domain / Data / Presentation 三层，DTO 直接与对应 Service 放在同一文件内完成模型映射，适合中小型项目快速上手与迭代。
+> 不拆分 DTO、Domain、Data 等额外层次：Model 直接遵循 `Decodable`，由 Service 解码服务端 JSON，保持简单 MVVM + SwiftUI，适合中小型项目快速上手与迭代。
 
 当前版本提供邮箱验证码/密码登录、账号找回、协议查看、消息列表、单聊详情、远端联系人、添加好友、好友申请收件箱以及个人中心设置等完整业务模块。
 
@@ -46,10 +46,10 @@ XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量�
 | 语言 | Swift | Swift Concurrency & Observation |
 | UI | SwiftUI | 纯声明式界面、动画、触觉反馈与响应式导航 |
 | 状态驱动 | Observation (`@Observable`) | ViewModel 响应式状态绑定 |
-| 网络 | Alamofire 5.12.2 | HTTP 请求、校验与 DTO `async/await` 解码 |
+| 网络 | Alamofire 5.12.2 | HTTP 请求、校验与模型 `async/await` 解码 |
 | 实时通信 | URLSessionWebSocketTask | 消息推送、心跳与指数退避重连 |
 | 安全存储 | Keychain Services | 登录访问令牌安全存储 |
-| 架构 | 简单 MVVM | Model / Service / ViewModel / View 四层轻量划分，DTO 随 Service 维护 |
+| 架构 | 简单 MVVM | Model / Service / ViewModel / View 四层轻量划分，Model 直接解码服务端 JSON |
 | 测试 | Swift Testing (`XinChatTests`) | 单元测试覆盖 Services / Utils / ViewModels |
 | 依赖管理 | Swift Package Manager | 第三方依赖集成 |
 
@@ -69,7 +69,7 @@ XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量�
   Core/Session（SessionManager）── Core/Storage（KeychainStore）
 ```
 
-> 项目不使用 Protocol 抽象：各层直接依赖具体类型，由 `AppContainer` 统一创建并注入；单元测试通过继承替身（`Mock*` / `Spy*` 子类）与 `URLProtocol` 测试桩隔离网络，没有独立的 Domain / Data 层。
+> 项目不使用 Protocol 抽象：各层直接依赖具体类型，由 `AppContainer` 统一创建并注入；单元测试通过继承替身（`Mock*` / `Spy*` 子类）与 `URLProtocol` 测试桩隔离网络，没有独立的 Domain / Data / DTO 层。
 
 ## 项目目录
 
@@ -93,7 +93,7 @@ XinChat/
 │   │   └── KeychainStore.swift              # 访问令牌 Keychain 安全存储
 │   ├── Session/                             # 登录态管理
 │   │   └── SessionManager.swift             # 会话持久化与 @Observable 登录状态
-│   ├── Services/                            # 业务域接口服务（API 定义 + Service + DTO 映射）
+│   ├── Services/                            # 业务域接口服务（API 定义 + Service，直接解码为 Model）
 │   │   ├── Auth/                            # AuthAPI / AuthService
 │   │   ├── Chat/                            # ChatAPI / ChatService / ChatRealtimeClient
 │   │   ├── Contact/                         # ContactAPI / ContactService

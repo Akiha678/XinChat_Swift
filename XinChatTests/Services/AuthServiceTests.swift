@@ -9,7 +9,7 @@ struct AuthServiceTests {
         let network = MockNetworkClient()
         network.handler = { endpoint in
             #expect(endpoint.path == "/user/info/logoff")
-            return APIResponseDTO(code: 1000, message: "success", data: true)
+            return APIResponse(code: 1000, message: "success", data: true)
         }
         let repo = AuthService(networkClient: network, profileService: ProfileService(networkClient: network))
 
@@ -24,7 +24,7 @@ struct AuthServiceTests {
         let network = MockNetworkClient()
         network.handler = { endpoint in
             #expect(endpoint.path == "/auth/login/emailCode")
-            return APIResponseDTO(code: 1000, message: "success", data: "已发送")
+            return APIResponse(code: 1000, message: "success", data: "已发送")
         }
         let repo = AuthService(networkClient: network, profileService: ProfileService(networkClient: network))
         let message = try await repo.sendEmailCode(email: "alice@example.com")
@@ -36,22 +36,22 @@ struct AuthServiceTests {
         let network = MockNetworkClient()
         network.handler = { endpoint in
             if endpoint.path == "/auth/login/email" {
-                return APIResponseDTO(
+                return APIResponse(
                     code: 1000,
                     message: "success",
-                    data: AuthTokenDTO(token: "issued-token", expire: 3600, createdAt: nil)
+                    data: AuthToken(token: "issued-token", expire: 3600, createdAt: nil)
                 )
             }
             if endpoint.path == "/user/info/person" {
-                return APIResponseDTO(
+                return APIResponse(
                     code: 1000,
                     message: "success",
-                    data: UserProfileDTO(
+                    data: AuthenticatedUser(
                         id: 7,
-                        unionid: "alice",
-                        nickName: "Alice",
-                        email: nil,
-                        avatarColor: nil
+                        username: "alice",
+                        displayName: "Alice",
+                        email: "",
+                        avatarColor: 2
                     )
                 )
             }
@@ -65,7 +65,7 @@ struct AuthServiceTests {
         #expect(session.user.username == "alice")
         #expect(session.user.displayName == "Alice")
         #expect(session.user.email == "alice@example.com")
-        #expect(session.user.avatarColor == UserProfileDTO.defaultAvatarColor(for: "alice"))
+        #expect(session.user.avatarColor == 2)
         #expect(TimeParser.parseISO8601(session.expiresAt) != nil)
         #expect(network.requestedPaths == ["/auth/login/email", "/user/info/person"])
         // 获取资料时使用刚签发的令牌（此时 SessionManager 尚未写入令牌）
@@ -79,12 +79,14 @@ struct AuthServiceTests {
             if endpoint.path == "/auth/login/email" {
                 throw NetworkError.server(statusCode: 404, message: nil)
             }
-            return LoginResponseDTO(
-                id: 101,
-                username: "alice",
-                displayName: "Alice",
-                email: "alice@example.com",
-                avatarColor: 1,
+            return AuthenticatedSession(
+                user: AuthenticatedUser(
+                    id: 101,
+                    username: "alice",
+                    displayName: "Alice",
+                    email: "alice@example.com",
+                    avatarColor: 1
+                ),
                 accessToken: "jwt-token",
                 expiresAt: "2026-12-31"
             )
@@ -116,7 +118,7 @@ struct AuthServiceTests {
             if endpoint.path == "/auth/login/emailCode" {
                 throw NetworkError.server(statusCode: 404, message: nil)
             }
-            return APIResponseDTO(code: 1000, message: "success", data: "注册码已发送")
+            return APIResponse(code: 1000, message: "success", data: "注册码已发送")
         }
         let repo = AuthService(networkClient: network, profileService: ProfileService(networkClient: network))
 

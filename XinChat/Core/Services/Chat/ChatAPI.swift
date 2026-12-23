@@ -1,4 +1,4 @@
-/// 聊天模块接口集合。
+/// 聊天模块接口集合
 /// 聊天接口统一返回 `NetworkResponse<T>` 包装。
 enum ChatAPI {
     static let conversations = APIEndpoint(path: "/chat/session")

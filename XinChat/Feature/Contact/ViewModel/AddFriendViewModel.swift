@@ -110,7 +110,7 @@ final class AddFriendViewModel {
     func performSearch(keyword: String) async {
         loadState = .loading
         do {
-            let fetched = try await service.fetchFriendCandidates(keyword: keyword)
+            let fetched = try await service.fetchFriendRequest(keyword: keyword)
             guard !Task.isCancelled, keyword == activeKeyword else { return }
             contacts = fetched
             loadState = .loaded

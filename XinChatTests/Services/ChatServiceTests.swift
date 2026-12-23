@@ -12,20 +12,21 @@ struct ChatServiceTests {
             #expect(endpoint.parameters?["sessionId"] as? Int == 7)
             #expect(endpoint.parameters?["page"] as? Int == 2)
             #expect(endpoint.parameters?["size"] as? Int == 20)
-            return APIResponseDTO(
+            return APIResponse(
                 code: 1000,
                 message: "success",
-                data: PageDataDTO(
+                data: PageData(
                     list: [
-                        MsgResponseDTO(
+                        ChatMessage(
                             id: 10,
-                            userId: 101,
-                            sessionId: 7,
-                            content: MessageContentDTO(type: "text", data: "Hello"),
-                            createTime: "2026-12-20T10:00:00Z"
+                            conversationId: 7,
+                            senderId: 101,
+                            content: "Hello",
+                            type: "text",
+                            createdAt: "2026-12-20T10:00:00Z"
                         )
                     ],
-                    pagination: PageMetaDTO(total: 1, size: 20, page: 2)
+                    pagination: PageMeta(total: 1, size: 20, page: 2)
                 )
             )
         }
@@ -48,11 +49,11 @@ struct ChatServiceTests {
         let network = MockNetworkClient()
         network.handler = { endpoint in
             #expect(endpoint.path == "/chat/session")
-            return APIResponseDTO(
+            return APIResponse(
                 code: 1000,
                 message: "success",
                 data: [
-                    ConversationDTO(
+                    Conversation(
                         id: 1,
                         peerId: 202,
                         name: "Bob",
@@ -77,7 +78,7 @@ struct ChatServiceTests {
         network.handler = { endpoint in
             #expect(endpoint.path == "/chat/message/read")
             #expect(endpoint.parameters?["ids"] as? [Int] == [11, 12])
-            return APIResponseDTO(code: 1000, message: "success", data: true)
+            return APIResponse(code: 1000, message: "success", data: true)
         }
 
         let repo = ChatService(networkClient: network)

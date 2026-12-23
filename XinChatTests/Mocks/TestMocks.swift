@@ -168,7 +168,7 @@ final class MockContactService: ContactService {
         try contactsResult.get()
     }
 
-    override func fetchFriendCandidates(keyword: String) async throws -> [Contact] {
+    override func fetchFriendRequest(keyword: String) async throws -> [Contact] {
         try candidatesResult.get()
     }
 

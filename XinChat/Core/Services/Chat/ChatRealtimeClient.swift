@@ -22,7 +22,7 @@ class ChatRealtimeClient: NSObject {
 
     private nonisolated struct MessageEnvelope: Decodable, Sendable {
         let type: String
-        let data: ChatMessageDTO
+        let data: ChatMessage
     }
 
     private let urlProvider: () -> URL
@@ -162,7 +162,7 @@ class ChatRealtimeClient: NSObject {
         switch header.type {
         case "message.created":
             guard let envelope = try? decoder.decode(MessageEnvelope.self, from: data) else { return }
-            notify(.messageCreated(envelope.data.toModel()))
+            notify(.messageCreated(envelope.data))
         case "friendship.accepted", "friend.request.changed":
             notify(.friendshipChanged)
         case "conversation.read":
@@ -267,28 +267,5 @@ extension ChatRealtimeClient: URLSessionWebSocketDelegate {
         Task { @MainActor [weak self] in
             self?.handleTaskCompletion(task: webSocketTask, statusCode: statusCode, error: error)
         }
-    }
-}
-
-// MARK: - WebSocket 事件载荷
-
-/// WebSocket `message.created` 事件载荷，对齐服务端 `ChatMessageResponse`。
-nonisolated struct ChatMessageDTO: Decodable, Sendable {
-    let id: Int
-    let conversationId: Int
-    let senderId: Int
-    let content: String
-    let type: String
-    let createdAt: String
-
-    func toModel() -> ChatMessage {
-        ChatMessage(
-            id: id,
-            conversationId: conversationId,
-            senderId: senderId,
-            content: content,
-            type: type,
-            createdAt: createdAt
-        )
     }
 }
