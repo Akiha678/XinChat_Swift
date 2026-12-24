@@ -26,13 +26,13 @@ struct MainTabView: View {
 
     var body: some View {
         TabView(selection: $router.selectedTab) {
-            NavigationStack(path: $router.messagesPath) {
+            NavigationStack(path: $router.messagePath) {
                 ConversationListView(
                     viewModel: container.makeConversationListViewModel(router: router) { count in
                         viewModel.updateUnreadCount(count)
                     }
                 )
-                .navigationDestination(for: MessagesRoute.self) { route in
+                .navigationDestination(for: MessageRoute.self) { route in
                     switch route {
                     case let .chatDetail(conversation):
                         ChatDetailView(
@@ -48,19 +48,19 @@ struct MainTabView: View {
                 Label("消息", systemImage: "message.fill")
             }
             .badge(viewModel.unreadBadgeText)
-            .tag(MainTabItem.messages)
+            .tag(MainTabModel.message)
 
-            NavigationStack(path: $router.contactsPath) {
+            NavigationStack(path: $router.contactPath) {
                 ContactsListView(
                     viewModel: container.makeContactsListViewModel(router: router)
                 )
-                .navigationDestination(for: ContactsRoute.self) { route in
+                .navigationDestination(for: ContactRoute.self) { route in
                     switch route {
                     case .addFriend:
                         AddFriendView(
                             viewModel: container.makeAddFriendViewModel(router: router)
                         )
-                    case .friendRequests:
+                    case .friendRequest:
                         FriendRequestsView(
                             viewModel: container.makeFriendRequestsViewModel(router: router)
                         )
@@ -77,7 +77,7 @@ struct MainTabView: View {
             .tabItem {
                 Label("联系人", systemImage: "person.2.fill")
             }
-            .tag(MainTabItem.contacts)
+            .tag(MainTabModel.contact)
 
             NavigationStack {
                 ProfileView(
@@ -92,13 +92,13 @@ struct MainTabView: View {
             .tabItem {
                 Label("我的", systemImage: "person.crop.circle.fill")
             }
-            .tag(MainTabItem.profile)
+            .tag(MainTabModel.profile)
         }
         .tint(AppTheme.tint)
         .appDialogHost(dialog: dialogPresenter)
-        .sheet(item: $router.profileSheet) { sheet in
+        .sheet(item: $router.profilePath) { sheet in
             switch sheet {
-            case .settings:
+            case .setting:
                 ProfileSettingsSheetView(
                     viewModel: container.makeProfileSettingsViewModel { _ in
                         router.dismissProfileSheet()
