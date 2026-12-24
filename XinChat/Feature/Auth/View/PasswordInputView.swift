@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 输入密码页面。
+/// 输入密码页面
 struct PasswordInputView: View {
     @State private var viewModel: PasswordInputViewModel
     @State private var errorFeedbackTrigger = 0
@@ -39,7 +39,7 @@ struct PasswordInputView: View {
             .padding(.top, 8)
             .padding(.horizontal, 28)
 
-            UnderlineTextFieldView(
+            UnderlineTextField(
                 placeholder: "输入密码",
                 text: $viewModel.password,
                 isSecure: true,

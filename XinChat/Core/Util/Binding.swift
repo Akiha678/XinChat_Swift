@@ -1,11 +1,11 @@
 import SwiftUI
 
 extension Binding where Value == String? {
-    /// 将可选字符串状态映射为 Alert 等展示控制所需的 Bool 绑定，关闭时自动清空消息。
+    // 将String类型映射为Bool类型
     var isPresent: Binding<Bool> {
         Binding<Bool>(
-            get: { wrappedValue != nil },
-            set: { if !$0 { wrappedValue = nil } }
+            get: { wrappedValue != nil },   // 有内容为true，显示弹窗
+            set: { if !$0 { wrappedValue = nil } }  // 没有为false，隐藏弹窗
         )
     }
 }

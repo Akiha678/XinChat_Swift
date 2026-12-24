@@ -3,7 +3,7 @@ import Observation
 
 /// 主界面路由协调器，为消息、联系人、我的维护独立导航栈。
 @Observable
-class MainTabRouter {
+class MainTabRoute {
     var selectedTab: MainTabModel = .message
     var messagePath: [MessageRoute] = []
     var contactPath: [ContactRoute] = []

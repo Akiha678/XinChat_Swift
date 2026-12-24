@@ -3,7 +3,7 @@ import SwiftUI
 /// 应用主导航容器
 struct MainTabView: View {
     @State private var viewModel: MainTabViewModel
-    @State private var router = MainTabRouter()
+    @State private var router = MainTabRoute()
     @State private var dialogPresenter = AppDialog()
 
     private let currentUser: AuthenticatedUser

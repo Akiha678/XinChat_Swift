@@ -5,7 +5,7 @@ import Observation
 @Observable
 final class AddFriendViewModel {
     private let service: ContactService
-    private let router: MainTabRouter
+    private let router: MainTabRoute
 
     private var contacts: [Contact] = []
     private var requestStates: [Int: FriendRequestButtonState] = [:]
@@ -40,7 +40,7 @@ final class AddFriendViewModel {
 
     init(
         service: ContactService,
-        router: MainTabRouter
+        router: MainTabRoute
     ) {
         self.service = service
         self.router = router

@@ -1,11 +1,6 @@
 import Foundation
 import Observation
 
-/// 应用根场景状态。
-enum AppRootScreen: Equatable, Sendable {
-    case auth
-    case main(AuthenticatedUser)
-}
 
 /// 应用根容器 ViewModel，负责会话恢复、登录/登出、401 失效处理与前后台切换重连。
 @Observable

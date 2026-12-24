@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 账号找回与密码重置页面：邮箱验证码校验通过后设置新密码。
+/// 账号找回与密码重置页面
 struct ResetPasswordView: View {
     @State private var viewModel: ResetPasswordViewModel
     @FocusState private var isEmailFocused: Bool
@@ -32,7 +32,7 @@ struct ResetPasswordView: View {
                 .padding(.top, 8)
                 .padding(.horizontal, 28)
 
-            UnderlineTextFieldView(
+            UnderlineTextField(
                 placeholder: "输入邮箱",
                 text: $viewModel.email,
                 inputKind: .email,
@@ -46,7 +46,7 @@ struct ResetPasswordView: View {
             .padding(.horizontal, 28)
 
             HStack(alignment: .bottom, spacing: 12) {
-                UnderlineTextFieldView(
+                UnderlineTextField(
                     placeholder: "输入验证码",
                     text: Binding(
                         get: { viewModel.code },
@@ -75,7 +75,7 @@ struct ResetPasswordView: View {
             .padding(.top, 20)
             .padding(.horizontal, 28)
 
-            UnderlineTextFieldView(
+            UnderlineTextField(
                 placeholder: "输入新密码（6-72 位）",
                 text: $viewModel.newPassword,
                 isSecure: true,

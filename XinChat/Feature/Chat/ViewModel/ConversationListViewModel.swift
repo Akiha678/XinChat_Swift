@@ -6,7 +6,7 @@ import Observation
 final class ConversationListViewModel {
     private let service: ChatService
     private let realtimeClient: ChatRealtimeClient
-    private let router: MainTabRouter
+    private let router: MainTabRoute
     private let onUnreadCountChanged: (Int) -> Void
 
     private var realtimeObserver: UUID?
@@ -31,7 +31,7 @@ final class ConversationListViewModel {
     init(
         service: ChatService,
         realtimeClient: ChatRealtimeClient,
-        router: MainTabRouter,
+        router: MainTabRoute,
         onUnreadCountChanged: @escaping (Int) -> Void
     ) {
         self.service = service

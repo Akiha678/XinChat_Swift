@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 登录主页面，支持验证码登录与密码登录切换，未注册邮箱自动注册。
+/// 登录主页面，支持验证码登录与密码登录切换，未注册邮箱自动注册
 struct LoginView: View {
     @State private var viewModel: LoginViewModel
     @FocusState private var isEmailFocused: Bool
@@ -21,7 +21,7 @@ struct LoginView: View {
                 .padding(.top, 76)
                 .padding(.horizontal, 28)
 
-            UnderlineTextFieldView(
+            UnderlineTextField(
                 placeholder: "输入邮箱",
                 text: $viewModel.email,
                 inputKind: .email,

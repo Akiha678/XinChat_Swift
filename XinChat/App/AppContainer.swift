@@ -115,7 +115,7 @@ final class AppContainer {
     }
 
     func makeConversationListViewModel(
-        router: MainTabRouter,
+        router: MainTabRoute,
         onUnreadCountChanged: @escaping (Int) -> Void
     ) -> ConversationListViewModel {
         ConversationListViewModel(
@@ -138,7 +138,7 @@ final class AppContainer {
         )
     }
 
-    func makeContactsListViewModel(router: MainTabRouter) -> ContactsListViewModel {
+    func makeContactsListViewModel(router: MainTabRoute) -> ContactsListViewModel {
         ContactsListViewModel(
             contactService: contactService,
             chatService: chatService,
@@ -147,11 +147,11 @@ final class AppContainer {
         )
     }
 
-    func makeAddFriendViewModel(router: MainTabRouter) -> AddFriendViewModel {
+    func makeAddFriendViewModel(router: MainTabRoute) -> AddFriendViewModel {
         AddFriendViewModel(service: contactService, router: router)
     }
 
-    func makeFriendRequestsViewModel(router: MainTabRouter) -> FriendRequestsViewModel {
+    func makeFriendRequestsViewModel(router: MainTabRoute) -> FriendRequestsViewModel {
         FriendRequestsViewModel(
             service: contactService,
             router: router,
@@ -161,7 +161,7 @@ final class AppContainer {
 
     func makeProfileViewModel(
         user: AuthenticatedUser,
-        router: MainTabRouter,
+        router: MainTabRoute,
         onLogout: @escaping () -> Void,
         onProfileUpdated: @escaping (AuthenticatedUser) -> Void
     ) -> ProfileViewModel {

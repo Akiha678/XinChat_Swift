@@ -7,7 +7,7 @@ final class ContactsListViewModel {
     private let contactService: ContactService
     private let chatService: ChatService
     private let realtimeClient: ChatRealtimeClient
-    private let router: MainTabRouter
+    private let router: MainTabRoute
     private var realtimeObserver: UUID?
     private var openingContactID: Int?
     private var refreshTask: Task<Void, Never>?
@@ -21,7 +21,7 @@ final class ContactsListViewModel {
         contactService: ContactService,
         chatService: ChatService,
         realtimeClient: ChatRealtimeClient,
-        router: MainTabRouter
+        router: MainTabRoute
     ) {
         self.contactService = contactService
         self.chatService = chatService

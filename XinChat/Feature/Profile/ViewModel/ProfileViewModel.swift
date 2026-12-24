@@ -5,7 +5,7 @@ import Observation
 @Observable
 final class ProfileViewModel {
     private let service: ProfileService
-    private let router: MainTabRouter
+    private let router: MainTabRoute
     private let onLogout: () -> Void
     private let onProfileUpdated: (AuthenticatedUser) -> Void
     private var currentUser: AuthenticatedUser
@@ -19,7 +19,7 @@ final class ProfileViewModel {
     init(
         user: AuthenticatedUser,
         service: ProfileService,
-        router: MainTabRouter,
+        router: MainTabRoute,
         onLogout: @escaping () -> Void,
         onProfileUpdated: @escaping (AuthenticatedUser) -> Void = { _ in }
     ) {

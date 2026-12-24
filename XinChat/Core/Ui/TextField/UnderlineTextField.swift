@@ -1,7 +1,13 @@
+//
+//  UnderlineTextField.swift
+//  XinChat
+//
+//  Created by Mac074 on 2026/12/24.
+//
 import SwiftUI
 
 /// 极简下划线输入框，支持聚焦下划线高亮、一键清空与密码显隐切换。
-struct UnderlineTextFieldView: View {
+struct UnderlineTextField: View {
     enum InputKind {
         case email
         case numberPad

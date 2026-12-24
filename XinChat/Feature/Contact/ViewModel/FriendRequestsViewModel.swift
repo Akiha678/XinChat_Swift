@@ -5,7 +5,7 @@ import Observation
 @Observable
 final class FriendRequestsViewModel {
     private let service: ContactService
-    private let router: MainTabRouter
+    private let router: MainTabRoute
     private let realtimeClient: ChatRealtimeClient?
     private var realtimeObserver: UUID?
     private var refreshTask: Task<Void, Never>?
@@ -32,7 +32,7 @@ final class FriendRequestsViewModel {
 
     init(
         service: ContactService,
-        router: MainTabRouter,
+        router: MainTabRoute,
         realtimeClient: ChatRealtimeClient? = nil
     ) {
         self.service = service
