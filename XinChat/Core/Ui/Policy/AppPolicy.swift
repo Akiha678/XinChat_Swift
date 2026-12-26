@@ -50,10 +50,11 @@ struct AppPolicy: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// 匹配「一、」「二、」等章节标题段落。
+    /// 匹配「一、」「十一、」等中文序号章节标题段落。
     private func isSectionTitle(_ paragraph: String) -> Bool {
-        let prefix = paragraph.prefix(2)
-        guard prefix.count == 2 else { return false }
-        return "一二三四五六七八九十".contains(prefix.first!) && prefix.last == "、"
+        guard let separator = paragraph.firstIndex(of: "、") else { return false }
+        let ordinal = paragraph[..<separator]
+        guard (1...3).contains(ordinal.count) else { return false }
+        return ordinal.allSatisfy { "一二三四五六七八九十".contains($0) }
     }
 }

@@ -40,7 +40,7 @@ final class AppDialog {
         dismissByAction = triggeredByAction
         current = nil
         if !dismissByAction {
-            closing.onDismiss!()
+            closing.onDismiss?()
         }
     }
 }
