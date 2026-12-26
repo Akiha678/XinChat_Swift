@@ -7,7 +7,7 @@
 
 enum ProfileRoute: Identifiable {
     case setting
-    
+
     var id: String {
         switch self {
         case .setting: "setting"

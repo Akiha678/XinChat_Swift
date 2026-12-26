@@ -11,8 +11,7 @@ struct ErrorView: View {
     let message: String
     var actionTitle: String?
     var onAction: (() -> Void)?
-    
-    
+
     var body: some View {
         VStack(spacing: 12) {
             Text(message)
@@ -20,7 +19,7 @@ struct ErrorView: View {
                 .foregroundStyle(AppTheme.secondaryText)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 36)
-            
+
             if let actionTitle, let onAction {
                 AppButton(actionTitle, variant: .link, size: .inline, fontSize: 15, action: onAction)
             }

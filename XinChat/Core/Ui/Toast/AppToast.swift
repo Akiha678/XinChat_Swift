@@ -6,7 +6,6 @@
 //
 import SwiftUI
 
-
 private struct AppToast: ViewModifier {
     @Binding var message: String?
 

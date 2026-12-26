@@ -15,7 +15,7 @@ final class AppDialog {
     var current: AppDialogModel?
     private var lastDisplayed: AppDialogModel?
     private var dismissByAction = false
-    
+
     fileprivate var isPresented: Bool {
         get { current != nil }
         set {
@@ -24,17 +24,17 @@ final class AppDialog {
             }
         }
     }
-    
+
     fileprivate var activeModel: AppDialogModel? {
         current ?? lastDisplayed
     }
-    
+
     func present(_ model: AppDialogModel) {
         dismissByAction = false
         lastDisplayed = model
         current = model
     }
-    
+
     func dismiss(triggeredByAction: Bool = false) {
         guard let closing = current else { return }
         dismissByAction = triggeredByAction
@@ -92,25 +92,24 @@ extension View {
     }
 }
 
-
 struct AppDialogView<DialogContent: View>: ViewModifier {
     @Binding var isPresented: Bool
     let title: String?
     let summary: String?
     let dismissOnTapOutside: Bool
     let dialogContent: (DismissDialogActionModel) -> DialogContent
-    
+
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isRendered = false
     @State private var scrimOpacity: Double = 0
-    
+
     func body(content: Content) -> some View {
         content
             .overlay {
                 ZStack(alignment: .bottom) {
                     scrim
-                    
+
                     if isRendered {
                         AppDialogPanel(title: title, summary: summary) {
                             dialogContent(DismissDialogActionModel { dismiss() })

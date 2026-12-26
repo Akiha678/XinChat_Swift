@@ -11,12 +11,12 @@ struct AppSearchBar: View {
     let placeholder: String
     @Binding var text: String
     var onSubmit: (() -> Void)?
-    
+
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(AppTheme.secondaryText)
-            
+
             TextField(placeholder, text: $text)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled(true)
@@ -24,7 +24,7 @@ struct AppSearchBar: View {
                 .onSubmit {
                     onSubmit?()
                 }
-            
+
             if !text.isEmpty {
                 AppIconButton(
                     systemName: "xmark.circle.fill",

@@ -206,7 +206,6 @@ struct AppButton: View {
     }
 }
 
-
 /// ```swift
 /// AppRowButton {
 ///     viewModel.didTapMenuItem(item)
@@ -217,12 +216,12 @@ struct AppButton: View {
 struct AppRowButton<Label: View>: View {
     private let action: () -> Void
     private let label: Label
-    
+
     init(action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
         self.action = action
         self.label = label()
     }
-    
+
     var body: some View {
         Button(action: action) {
             label

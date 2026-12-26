@@ -102,4 +102,3 @@ struct AppDialogPanel<Content: View>: View {
         .contentShape(Rectangle())
     }
 }
-

@@ -35,7 +35,7 @@ struct AppDialogModel: Identifiable {
     let dismissOnTapOutside: Bool
     let actions: [DialogActionModel]
     let onDismiss: (() -> Void)?
-    
+
     init(
         title: String? = nil,
         summary: String? = nil,

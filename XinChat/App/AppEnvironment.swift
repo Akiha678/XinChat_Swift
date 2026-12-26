@@ -1,9 +1,9 @@
 import Foundation
 
 enum ServerEnvironment: String, CaseIterable {
-    case dev = "dev"
-    case stag = "stag"
-    case prod = "prod"
+    case dev
+    case stag
+    case prod
 
     var displayName: String {
         switch self {

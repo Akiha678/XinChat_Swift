@@ -13,7 +13,7 @@ private struct AppAlert: ViewModifier {
     let retryTitle: String?
     let onRetry: (() -> Void)?
     let onDismiss: (() -> Void)?
-    
+
     func body(content: Content) -> some View {
         content
             .alert(title, isPresented: $message.isPresent) {

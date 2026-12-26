@@ -21,7 +21,6 @@ enum AuthAPI {
         )
     }
 
-    
     static func sendRegisterCode(email: String) -> APIEndpoint {
         APIEndpoint(
             path: "/auth/register/code",

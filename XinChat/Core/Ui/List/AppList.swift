@@ -7,7 +7,6 @@
 
 import SwiftUI
 
-
 /// 统一的未读数/角标胶囊组件。
 struct AppBadgeView: View {
     let text: String
@@ -127,4 +126,3 @@ struct AppUserRow<Trailing: View>: View {
         }
     }
 }
-
