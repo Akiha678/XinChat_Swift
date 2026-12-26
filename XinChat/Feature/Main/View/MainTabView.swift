@@ -4,7 +4,6 @@ import SwiftUI
 struct MainTabView: View {
     @State private var viewModel: MainTabViewModel
     @State private var router = MainTabRoute()
-    @State private var dialogPresenter = AppDialog()
 
     private let currentUser: AuthenticatedUser
     private let container: AppContainer
@@ -95,7 +94,6 @@ struct MainTabView: View {
             .tag(MainTabModel.profile)
         }
         .tint(AppTheme.tint)
-        .appDialogHost(dialog: dialogPresenter)
         .sheet(item: $router.profilePath) { sheet in
             switch sheet {
             case .setting:

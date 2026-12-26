@@ -2,7 +2,6 @@ import SwiftUI
 
 /// 个人中心基础页面，展示用户资料和常用功能入口。
 struct ProfileView: View {
-    @Environment(\.appDialog) private var appDialogPresenter
     @State private var viewModel: ProfileViewModel
 
     init(viewModel: @autoclosure @escaping () -> ProfileViewModel) {
@@ -49,23 +48,22 @@ struct ProfileView: View {
             viewModel.onAppear()
         }
         .toast(message: $viewModel.toastMessage)
-        .onChange(of: viewModel.isLogoutConfirmationPresented) { _, isPresented in
-            guard isPresented, let appDialogPresenter else { return }
-            appDialogPresenter.present(
-                AppDialogModel(
-                    title: "退出登录",
-                    summary: "确定要退出当前账号吗？",
-                    actions: [
-                        .init("取消", role: .cancel) {},
-                        .init("退出", role: .destructive) {
-                            viewModel.didConfirmLogout()
-                        }
-                    ],
-                    onDismiss: {
-                        viewModel.isLogoutConfirmationPresented = false
+        .overlay {
+            AppDialog(
+                isPresented: $viewModel.isLogoutConfirmationPresented,
+                title: "退出登录",
+                summary: "确定要退出当前账号吗？"
+            ) { dismiss in
+                HStack(spacing: AppDialogMetrics.actionSpacing) {
+                    AppDialogButton("取消", role: .cancel) {
+                        dismiss()
                     }
-                )
-            )
+                    AppDialogButton("退出", role: .destructive) {
+                        dismiss()
+                        viewModel.didConfirmLogout()
+                    }
+                }
+            }
         }
     }
 

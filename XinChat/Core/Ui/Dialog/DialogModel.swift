@@ -5,54 +5,11 @@
 //  Created by Mac074 on 2026/12/22.
 //
 
-import SwiftUI
+import Foundation
 
-// 尺寸
-enum AppDialogMetrics {
-    static let maxWidth: CGFloat = 420
-    static let cornerRadius: CGFloat = 32
-    static let outsideMargin: CGFloat = 12
-    static let insidePadding: CGFloat = 24
-    static let textSpacing: CGFloat = 12
-    static let actionSpacing: CGFloat = 12
-    static let actionHeight: CGFloat = 40
-    static let actionCornerRadius: CGFloat = 16
-
-    static let enterAnimation: Animation = .spring(response: 0.3, dampingFraction: 0.82)
-    static let exitAnimation: Animation = .easeOut(duration: 0.2)
-    static let scrimInAnimation: Animation = .easeOut(duration: 0.3)
-    static let scrimOutAnimation: Animation = .easeOut(duration: 0.35)
-
-    static let dimOpacityLight: Double = 0.3
-    static let dimOpacityDark: Double = 0.6
-}
-
-// 对话框配置模型
-struct AppDialogModel: Identifiable {
-    let id = UUID()
-    let title: String?
-    let summary: String?
-    let dismissOnTapOutside: Bool
-    let actions: [DialogActionModel]
-    let onDismiss: (() -> Void)?
-
-    init(
-        title: String? = nil,
-        summary: String? = nil,
-        dismissOnTapOutside: Bool = true,
-        actions: [DialogActionModel],
-        onDismiss: (() -> Void)? = nil
-    ) {
-        self.title = title
-        self.summary = summary
-        self.dismissOnTapOutside = dismissOnTapOutside
-        self.actions = actions
-        self.onDismiss = onDismiss
-    }
-}
-
+/// 对话框按钮模型：描述按钮标题、语义角色、可用状态与点击行为。
 struct DialogActionModel: Identifiable {
-    enum Role {
+    enum Role: Equatable {
         /// 常规动作，主文字色。
         case `default`
         /// 危险动作，红色文案。
@@ -65,7 +22,7 @@ struct DialogActionModel: Identifiable {
     let title: String
     let role: Role
     let isEnabled: Bool
-    let handler: () -> Void
+    let action: () -> Void
 
     init(
         _ title: String,
@@ -76,18 +33,6 @@ struct DialogActionModel: Identifiable {
         self.title = title
         self.role = role
         self.isEnabled = isEnabled
-        self.handler = action
-    }
-}
-
-struct DismissDialogActionModel {
-    private let handler: () -> Void
-
-    init(_ handler: @escaping () -> Void) {
-        self.handler = handler
-    }
-
-    func callAsFunction() {
-        handler()
+        self.action = action
     }
 }
