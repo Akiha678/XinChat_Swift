@@ -33,6 +33,5 @@ Carthage/Build/
 buildServer.json
 .workbuddy-ai/*
 .vscode/*
-.swiftlint.yml
 .lingma
 /.openidea/
