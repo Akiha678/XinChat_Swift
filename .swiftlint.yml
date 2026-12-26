@@ -1,0 +1,42 @@
+included:
+  - XinChat
+
+excluded:
+  - Pods
+  - DerivedData
+  - .build
+
+# 基础规则
+disabled_rules:
+  - trailing_comma
+
+# 适当放宽初学阶段的限制
+line_length:
+  warning: 150
+  error: 200
+
+file_length:
+  warning: 500
+  error: 800
+
+type_body_length:
+  warning: 300
+  error: 500
+
+function_body_length:
+  warning: 60
+  error: 100
+
+identifier_name:
+  min_length:
+    warning: 2
+  excluded:
+    - id
+    - x
+    - y
+    - vm
+
+reporter: "xcode"
+
+# 运行 `swiftlint lint` 进行代码检查
+# 运行 `swiftlint lint --fix` 进行自动修复
