@@ -30,7 +30,14 @@ struct ChatViewModelsTests {
 
         // Duplicate ID from realtime does not duplicate item; new ID appends in sorted order
         realtime.emit(.messageCreated(msg1))
-        let msg3 = ChatMessage(id: 3, conversationId: 1, senderId: 202, content: "How are you?", type: "text", createdAt: "")
+        let msg3 = ChatMessage(
+            id: 3,
+            conversationId: 1,
+            senderId: 202,
+            content: "How are you?",
+            type: "text",
+            createdAt: ""
+        )
         realtime.emit(.messageCreated(msg3))
 
         #expect(viewModel.messages.map(\.id) == [1, 2, 3])
@@ -59,7 +66,14 @@ struct ChatViewModelsTests {
         #expect(viewModel.messages[0].sendState == .failed)
         #expect(viewModel.messages[0].text == "你好")
 
-        let serverMessage = ChatMessage(id: 99, conversationId: 1, senderId: 101, content: "你好", type: "text", createdAt: "")
+        let serverMessage = ChatMessage(
+            id: 99,
+            conversationId: 1,
+            senderId: 101,
+            content: "你好",
+            type: "text",
+            createdAt: ""
+        )
         repo.sendMessageResult = .success(serverMessage)
         await viewModel.sendPendingMessage(localID: localID)
 

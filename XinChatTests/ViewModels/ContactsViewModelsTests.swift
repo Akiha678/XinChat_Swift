@@ -8,13 +8,25 @@ struct ContactsViewModelsTests {
     func contactsLoadAndPreserveOnFailure() async {
         let contactRepo = MockContactService()
         let realtime = MockRealtimeClient()
-        let contact = Contact(id: 202, name: "Bob", username: "bob", email: "bob@example.com", avatarColor: 4)
+        let contact = Contact(
+            id: 202,
+            name: "Bob",
+            username: "bob",
+            email: "bob@example.com",
+            avatarColor: 4
+        )
         contactRepo.contactsResult = .success([contact])
         contactRepo.incomingRequestsResult = .success([
             FriendRequest(
                 id: 10,
                 requester: contact,
-                addressee: Contact(id: 101, name: "Alice", username: "alice", email: "alice@example.com", avatarColor: 1),
+                addressee: Contact(
+                    id: 101,
+                    name: "Alice",
+                    username: "alice",
+                    email: "alice@example.com",
+                    avatarColor: 1
+                ),
                 status: "pending",
                 message: "Hi",
                 createdAt: ""

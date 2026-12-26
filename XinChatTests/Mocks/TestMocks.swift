@@ -103,6 +103,12 @@ final class MockAuthService: AuthService {
 }
 
 final class MockChatService: ChatService {
+    struct RequestedMessagePage {
+        let conversationID: Int
+        let page: Int
+        let size: Int
+    }
+
     var conversationsResult: Result<[Conversation], Error> = .success([])
     var createConversationResult: Result<Conversation, Error> = .failure(NetworkError.invalidResponse)
     var messagesResult: Result<[ChatMessage], Error> = .success([])
@@ -113,7 +119,7 @@ final class MockChatService: ChatService {
     private(set) var markReadCallCount = 0
     private(set) var markedReadMessageIDs: [[Int]] = []
     private(set) var createConversationCallCount = 0
-    private(set) var requestedMessagePages: [(conversationID: Int, page: Int, size: Int)] = []
+    private(set) var requestedMessagePages: [RequestedMessagePage] = []
 
     var onCreateConversation: (() async -> Void)?
 
@@ -132,7 +138,9 @@ final class MockChatService: ChatService {
     }
 
     override func fetchMessages(conversationID: Int, page: Int, size: Int) async throws -> [ChatMessage] {
-        requestedMessagePages.append((conversationID, page, size))
+        requestedMessagePages.append(
+            RequestedMessagePage(conversationID: conversationID, page: page, size: size)
+        )
         if let paged = messagesByPage[page] {
             return try paged.get()
         }

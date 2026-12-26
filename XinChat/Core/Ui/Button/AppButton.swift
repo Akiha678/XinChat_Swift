@@ -185,13 +185,45 @@ struct AppButton: View {
     private var metrics: Metrics {
         switch size {
         case .large:
-            return Metrics(height: 48, cornerRadius: 8, horizontalPadding: 16, expands: true, fontSize: 16, iconSize: 17, fontWeight: .medium)
+            return Metrics(
+                height: 48,
+                cornerRadius: 8,
+                horizontalPadding: 16,
+                expands: true,
+                fontSize: 16,
+                iconSize: 17,
+                fontWeight: .medium
+            )
         case .medium:
-            return Metrics(height: 34, cornerRadius: 8, horizontalPadding: 12, expands: false, fontSize: 14, iconSize: 14, fontWeight: .medium)
+            return Metrics(
+                height: 34,
+                cornerRadius: 8,
+                horizontalPadding: 12,
+                expands: false,
+                fontSize: 14,
+                iconSize: 14,
+                fontWeight: .medium
+            )
         case .small:
-            return Metrics(height: 28, cornerRadius: 6, horizontalPadding: 10, expands: false, fontSize: 13, iconSize: 13, fontWeight: .medium)
+            return Metrics(
+                height: 28,
+                cornerRadius: 6,
+                horizontalPadding: 10,
+                expands: false,
+                fontSize: 13,
+                iconSize: 13,
+                fontWeight: .medium
+            )
         case .inline:
-            return Metrics(height: nil, cornerRadius: 0, horizontalPadding: 0, expands: false, fontSize: 14, iconSize: 14, fontWeight: .medium)
+            return Metrics(
+                height: nil,
+                cornerRadius: 0,
+                horizontalPadding: 0,
+                expands: false,
+                fontSize: 14,
+                iconSize: 14,
+                fontWeight: .medium
+            )
         }
     }
 

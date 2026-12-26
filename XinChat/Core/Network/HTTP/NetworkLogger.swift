@@ -13,8 +13,9 @@ struct NetworkLogger: Sendable {
         let elapsed = Self.milliseconds(from: duration)
         let tag = "[\(method.rawValue)] \(path)"
         if let error {
+            let detail = String(describing: error)
             Self.logger.error(
-                "\(tag, privacy: .public) failed in \(elapsed, privacy: .public)ms: \(String(describing: error), privacy: .public)"
+                "\(tag, privacy: .public) failed in \(elapsed, privacy: .public)ms: \(detail, privacy: .public)"
             )
         } else {
             let status = statusCode.map(String.init) ?? "-"

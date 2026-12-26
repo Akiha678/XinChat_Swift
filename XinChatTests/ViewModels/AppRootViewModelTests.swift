@@ -29,7 +29,7 @@ struct AppRootViewModelTests {
     }
 
     @Test("SessionManager rejects expired sessions on signIn and restore")
-    func sessionManagerRejectsExpiredSession() {
+    func sessionManagerRejectsExpiredSession() throws {
         let suiteName = "XinChatTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -62,7 +62,8 @@ struct AppRootViewModelTests {
 
         // Simulate previously saved expired token/user
         keychain.storedToken = "old-token"
-        defaults.set(try! JSONEncoder().encode(TestFixtures.user), forKey: "xinchat.authenticated-user")
+        let encodedUser = try JSONEncoder().encode(TestFixtures.user)
+        defaults.set(encodedUser, forKey: "xinchat.authenticated-user")
         defaults.set("2026-12-19T12:00:00Z", forKey: "xinchat.session-expires-at")
 
         let restored = SessionManager(
