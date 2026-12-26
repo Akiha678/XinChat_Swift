@@ -257,12 +257,10 @@ final class SpyAuthRouter: AuthRouter {
     private(set) var pushedRoutes: [AuthRoute] = []
     private(set) var popCount = 0
     private(set) var presentedPolicy: PolicyType?
-    private(set) var dismissCount = 0
 
     override func push(_ route: AuthRoute) { pushedRoutes.append(route) }
     override func pop() { popCount += 1 }
     override func presentPolicy(_ type: PolicyType) { presentedPolicy = type }
-    override func dismissSheet() { dismissCount += 1 }
 }
 
 final class SpyMainTabRouter: MainTabRouter {

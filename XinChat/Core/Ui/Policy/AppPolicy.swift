@@ -7,41 +7,53 @@
 
 import SwiftUI
 
+/// 用户协议 / 隐私政策页面，采用带返回按钮的自定义导航栏与阅读样式。
 struct AppPolicy: View {
     @Environment(\.dismiss) private var dismiss
     let policyType: PolicyType
-    
-    
-    var body: some View {
-        VStack(spacing: 0){
-            ZStack {
-                Text(policyType.title)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(AppTheme.primaryText)
-                
-                HStack {
-                    Spacer()
-                    
-                    AppButton("完成", variant: .link, size: .inline, fontSize: 16) {
-                        dismiss()
-                    }
-                }
-                .padding(.horizontal, 16)
-            }
-            .frame(height: 52)
 
-            Divider()
+    var body: some View {
+        VStack(spacing: 0) {
+            BackAppBar(title: "《\(policyType.title)》", showsDivider: false) {
+                dismiss()
+            }
 
             ScrollView {
-                Text(policyType.content)
-                    .font(.system(size: 15))
-                    .foregroundStyle(AppTheme.primaryText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 20)
-                    .padding(.top, 16)
-                    .padding(.bottom, 24)
+                VStack(spacing: 16) {
+                    Text(policyType.title)
+                        .font(.system(size: 17))
+                        .foregroundStyle(AppTheme.primaryText.opacity(0.65))
+                        .padding(.top, 12)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(policyType.paragraphs, id: \.self) { paragraph in
+                            paragraphView(paragraph)
+                        }
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 32)
             }
         }
-        .background(AppTheme.surface)
+        .background(AppTheme.surface.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private func paragraphView(_ paragraph: String) -> some View {
+        let isSectionTitle = isSectionTitle(paragraph)
+        return Text(paragraph)
+            .font(.system(size: 15))
+            .foregroundStyle(isSectionTitle ? AppTheme.primaryText.opacity(0.65) : AppTheme.secondaryText)
+            .lineSpacing(3)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, isSectionTitle ? 8 : 0)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// 匹配「一、」「二、」等章节标题段落。
+    private func isSectionTitle(_ paragraph: String) -> Bool {
+        let prefix = paragraph.prefix(2)
+        guard prefix.count == 2 else { return false }
+        return "一二三四五六七八九十".contains(prefix.first!) && prefix.last == "、"
     }
 }

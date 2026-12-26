@@ -8,10 +8,18 @@ nonisolated enum PolicyType: String, Hashable, Sendable {
     var title: String {
         switch self {
         case .userAgreement:
-            return "用户服务协议"
+            return "用户协议"
         case .privacyPolicy:
             return "隐私政策"
         }
+    }
+
+    /// 按空行拆分后的段落列表，供协议页面逐段排版。
+    var paragraphs: [String] {
+        content
+            .components(separatedBy: "\n\n")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
     }
 
     var content: String {
@@ -36,8 +44,6 @@ nonisolated enum PolicyType: String, Hashable, Sendable {
             """
         case .privacyPolicy:
             """
-            XinChat 隐私保护指引
-
             我们非常重视用户的隐私和个人信息保护。本指引旨在向您说明我们如何收集、使用和保护您的个人信息：
 
             一、信息收集与使用

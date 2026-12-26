@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 认证模块根容器，管理认证流程内的 NavigationStack 与模态协议页。
+/// 认证模块根容器，管理认证流程内的 NavigationStack。
 struct AuthCoordinatorView: View {
     private let container: AppContainer
     private let onAuthenticated: (AuthenticatedSession) -> Void
@@ -52,14 +52,10 @@ struct AuthCoordinatorView: View {
                                 router: router
                             )
                         )
+                    case let .policy(type):
+                        AppPolicy(policyType: type)
                     }
                 }
-        }
-        .sheet(item: $router.presentedSheet) { sheet in
-            switch sheet {
-            case let .policy(type):
-                AppPolicy(policyType: type)
-            }
         }
     }
 }
