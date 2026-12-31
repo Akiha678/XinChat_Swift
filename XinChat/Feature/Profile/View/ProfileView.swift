@@ -33,38 +33,16 @@ struct ProfileView: View {
                 }
                 .background(AppTheme.surface)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-
-                AppButton("退出登录", variant: .destructive, size: .large) {
-                    viewModel.didTapLogout()
-                }
             }
             .padding(.horizontal, 16)
             .padding(.top, 18)
             .padding(.bottom, 24)
         }
         .background(AppTheme.background.ignoresSafeArea())
-        .navigationTitle("我的")
         .onAppear {
             viewModel.onAppear()
         }
         .toast(message: $viewModel.toastMessage)
-        .overlay {
-            AppDialog(
-                isPresented: $viewModel.isLogoutConfirmationPresented,
-                title: "退出登录",
-                summary: "确定要退出当前账号吗？"
-            ) { dismiss in
-                HStack(spacing: AppDialogMetrics.actionSpacing) {
-                    AppDialogButton("取消", role: .cancel) {
-                        dismiss()
-                    }
-                    AppDialogButton("退出", role: .destructive) {
-                        dismiss()
-                        viewModel.didConfirmLogout()
-                    }
-                }
-            }
-        }
     }
 
     private var profileCard: some View {

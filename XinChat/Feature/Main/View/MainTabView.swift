@@ -42,6 +42,8 @@ struct MainTabView: View {
                         )
                     }
                 }
+                .toolbarBackground(.visible, for: .tabBar)
+                .toolbarBackground($router.messagePath.isEmpty ? .automatic : .hidden, for: .tabBar)
             }
             .tabItem {
                 Label("消息", systemImage: "message.fill")
@@ -72,13 +74,15 @@ struct MainTabView: View {
                         )
                     }
                 }
+                .toolbarBackground(.visible, for: .tabBar)
+                .toolbarBackground($router.contactPath.isEmpty ? .automatic : .hidden, for: .tabBar)
             }
             .tabItem {
                 Label("联系人", systemImage: "person.2.fill")
             }
             .tag(MainTabModel.contact)
 
-            NavigationStack {
+            NavigationStack(path: $router.profilePath) {
                 ProfileView(
                     viewModel: container.makeProfileViewModel(
                         user: currentUser,
@@ -87,6 +91,22 @@ struct MainTabView: View {
                         onProfileUpdated: onProfileUpdated
                     )
                 )
+                .navigationDestination(for: ProfileRoute.self) { route in
+                    switch route {
+                    case .setting:
+                        ProfileSettingsView(
+                            viewModel: container.makeProfileViewModel(
+                                user: currentUser,
+                                router: router,
+                                onLogout: onLogout,
+                                onProfileUpdated: onProfileUpdated
+                            ),
+                            profilePath: $router.profilePath
+                        )
+                    }
+                }
+                .toolbarBackground(.visible, for: .tabBar)
+                .toolbarBackground($router.profilePath.isEmpty ? .automatic : .hidden, for: .tabBar)
             }
             .tabItem {
                 Label("我的", systemImage: "person.crop.circle.fill")
@@ -94,21 +114,5 @@ struct MainTabView: View {
             .tag(MainTabModel.profile)
         }
         .tint(AppTheme.tint)
-        .sheet(item: $router.profilePath) { sheet in
-            switch sheet {
-            case .setting:
-                NavigationStack {
-                    ProfileSettingsView(
-                        viewModel: container.makeProfileViewModel(
-                            user: currentUser,
-                            router: router,
-                            onLogout: onLogout,
-                            onProfileUpdated: onProfileUpdated
-                        ),
-                        profilePath: .constant([])
-                    )
-                }
-            }
-        }
     }
 }

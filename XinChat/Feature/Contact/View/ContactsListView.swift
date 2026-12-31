@@ -64,7 +64,6 @@ struct ContactsListView: View {
                 }
             }
         }
-        .navigationTitle("联系人")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 AppIconButton(

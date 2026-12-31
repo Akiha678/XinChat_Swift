@@ -39,7 +39,6 @@ struct ConversationListView: View {
                 ErrorView(message: "暂无消息\n点击右上角从联系人发起聊天")
             }
         }
-        .navigationTitle("消息")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 AppIconButton(

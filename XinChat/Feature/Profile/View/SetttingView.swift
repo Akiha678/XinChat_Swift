@@ -5,19 +5,22 @@ struct ProfileSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: ProfileViewModel
     
-    var profilePath: Binding<[ProfileRoute]>
+    @Binding var profilePath: [ProfileRoute]
     
     init(
         viewModel: @autoclosure @escaping () -> ProfileViewModel,
         profilePath: Binding<[ProfileRoute]>
     ) {
         _viewModel = State(initialValue: viewModel())
-        self.profilePath = profilePath
+        self._profilePath = profilePath
     }
     
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
+                /// 个人资料
+                personInformation
+                
                 /// 账号与安全
                 accountSecuritySection
                 
@@ -33,6 +36,7 @@ struct ProfileSettingsView: View {
         .background(AppTheme.background.ignoresSafeArea())
         .navigationTitle("设置")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
         .overlay {
             AppDialog(
                 isPresented: $viewModel.isLogoutConfirmationPresented,
@@ -51,7 +55,23 @@ struct ProfileSettingsView: View {
             }
         }
     }
-    
+
+
+    // MARK: - 个人资料
+    private var personInformation: some View {
+        VStack(spacing: 0) {
+            AppNavigationRow(
+                systemImage: "person.fill",
+                iconColor: AppTheme.secondaryText,
+                title: "个人资料"
+            ) {
+                
+            }
+        }
+        .background(AppTheme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
     // MARK: - 账号与安全
     
     private var accountSecuritySection: some View {
@@ -81,6 +101,8 @@ struct ProfileSettingsView: View {
         .background(AppTheme.surface)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
+
+
     
     // MARK: - 退出登录
     
@@ -88,7 +110,7 @@ struct ProfileSettingsView: View {
         AppButton(
             "退出登录",
             variant: .destructive,
-            size: .large
+            size: .medium
         ) {
             viewModel.didTapLogout()
         }

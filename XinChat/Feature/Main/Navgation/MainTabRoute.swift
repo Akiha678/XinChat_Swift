@@ -7,7 +7,7 @@ class MainTabRoute {
     var selectedTab: MainTabModel = .message
     var messagePath: [MessageRoute] = []
     var contactPath: [ContactRoute] = []
-    var profilePath: ProfileRoute?
+    var profilePath: [ProfileRoute] = []
 
     func switchToContacts() {
         selectedTab = .contact
@@ -30,10 +30,10 @@ class MainTabRoute {
     }
 
     func presentSettings() {
-        profilePath = .setting
+        profilePath.append(.setting)
     }
 
     func dismissProfileSheet() {
-        profilePath = nil
+        profilePath.removeAll()
     }
 }
