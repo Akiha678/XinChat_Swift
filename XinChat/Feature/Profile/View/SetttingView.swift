@@ -1,61 +1,119 @@
 import SwiftUI
 
-/// 设置弹窗视图，展示环境信息并支持 Debug 模式下切换服务环境（切换后联动退出登录与断开 WS）。
-struct ProfileSettingsSheetView: View {
+/// 设置页面:展示账号安全、关于与退出登录等选项。
+struct ProfileSettingsView: View {
+    @Environment(\.dismiss) private var dismiss
     @State private var viewModel: ProfileSettingsViewModel
-    let onDismiss: () -> Void
-
+    
+    var profilePath: Binding<[ProfileRoute]>
+    
     init(
         viewModel: @autoclosure @escaping () -> ProfileSettingsViewModel,
-        onDismiss: @escaping () -> Void
+        profilePath: Binding<[ProfileRoute]>
     ) {
         _viewModel = State(initialValue: viewModel())
-        self.onDismiss = onDismiss
+        self.profilePath = profilePath
     }
-
+    
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("服务器环境") {
-                    #if DEBUG
-                    Picker(
-                        "当前环境",
-                        selection: Binding(
-                            get: { viewModel.selectedEnvironment },
-                            set: { viewModel.didSelectEnvironment($0) }
-                        )
-                    ) {
-                        ForEach(ServerEnvironment.allCases, id: \.rawValue) { env in
-                            Text(env.displayName).tag(env)
-                        }
-                    }
-                    #else
-                    LabeledContent("当前环境", value: viewModel.selectedEnvironment.displayName)
-                    #endif
-
-                    LabeledContent("API 地址", value: viewModel.apiBaseURL)
-                }
-
-                #if DEBUG
-                Section {
-                    Text("切换环境后将自动退出当前账号并断开实时连接，请重新登录目标环境。")
-                        .font(.footnote)
-                        .foregroundStyle(AppTheme.secondaryText)
-                }
-                #endif
-
-                Section("关于") {
-                    LabeledContent("应用名称", value: "XinChat")
-                    LabeledContent("架构模式", value: "简单 MVVM")
-                }
+        ScrollView {
+            VStack(spacing: 16) {
+                /// 账号与安全
+                accountSecuritySection
+                
+                /// 关于
+                aboutSection
+                
+                /// 退出登录
+                logoutButton
             }
-            .navigationTitle("设置")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    AppButton("完成", variant: .link, size: .inline, fontSize: 16, action: onDismiss)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 20)
+        }
+        .background(AppTheme.background.ignoresSafeArea())
+        .navigationTitle("设置")
+        .navigationBarTitleDisplayMode(.inline)
+        .overlay {
+            AppDialog(
+                isPresented: $viewModel.isLogoutConfirmationPresented,
+                title: "退出登录",
+                summary: "确定要退出当前账号吗？"
+            ) { dismissDialog in
+                HStack(spacing: AppDialogMetrics.actionSpacing) {
+                    AppDialogButton("取消", role: .cancel) {
+                        dismissDialog()
+                    }
+                    AppDialogButton("退出", role: .destructive) {
+                        dismissDialog()
+                        viewModel.didConfirmLogout()
+                    }
                 }
             }
         }
+    }
+    
+    // MARK: - 账号与安全
+    
+    private var accountSecuritySection: some View {
+        VStack(spacing: 0) {
+            AppNavigationRow(
+                systemImage: "lock.shield.fill",
+                iconColor: AppTheme.tint,
+                title: "账号与安全"
+            ) {
+            }
+        }
+        .background(AppTheme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+    
+    // MARK: - 关于
+        
+    private var aboutSection: some View {
+        VStack(spacing: 0) {
+            AppNavigationRow(
+                systemImage: "info.circle.fill",
+                iconColor: AppTheme.secondaryText,
+                title: "关于 XinChat"
+            ) {
+            }
+                
+            Divider()
+                .padding(.leading, 53)
+                
+            AppNavigationRow(
+                systemImage: "doc.text.fill",
+                iconColor: AppTheme.secondaryText,
+                title: "用户协议"
+            ) {
+                profilePath.wrappedValue.append(.userAgreement)
+            }
+                
+            Divider()
+                .padding(.leading, 53)
+                
+            AppNavigationRow(
+                systemImage: "shield.fill",
+                iconColor: AppTheme.secondaryText,
+                title: "隐私政策"
+            ) {
+                profilePath.wrappedValue.append(.privacyPolicy)
+            }
+        }
+        .background(AppTheme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+    
+    // MARK: - 退出登录
+    
+    private var logoutButton: some View {
+        AppButton(
+            "退出登录",
+            variant: .destructive,
+            size: .large
+        ) {
+            viewModel.didTapLogout()
+        }
+        .padding(.top, 8)
     }
 }
