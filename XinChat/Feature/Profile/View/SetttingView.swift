@@ -3,12 +3,12 @@ import SwiftUI
 /// 设置页面:展示账号安全、关于与退出登录等选项。
 struct ProfileSettingsView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var viewModel: ProfileSettingsViewModel
+    @State private var viewModel: ProfileViewModel
     
     var profilePath: Binding<[ProfileRoute]>
     
     init(
-        viewModel: @autoclosure @escaping () -> ProfileSettingsViewModel,
+        viewModel: @autoclosure @escaping () -> ProfileViewModel,
         profilePath: Binding<[ProfileRoute]>
     ) {
         _viewModel = State(initialValue: viewModel())
@@ -76,28 +76,6 @@ struct ProfileSettingsView: View {
                 iconColor: AppTheme.secondaryText,
                 title: "关于 XinChat"
             ) {
-            }
-                
-            Divider()
-                .padding(.leading, 53)
-                
-            AppNavigationRow(
-                systemImage: "doc.text.fill",
-                iconColor: AppTheme.secondaryText,
-                title: "用户协议"
-            ) {
-                profilePath.wrappedValue.append(.userAgreement)
-            }
-                
-            Divider()
-                .padding(.leading, 53)
-                
-            AppNavigationRow(
-                systemImage: "shield.fill",
-                iconColor: AppTheme.secondaryText,
-                title: "隐私政策"
-            ) {
-                profilePath.wrappedValue.append(.privacyPolicy)
             }
         }
         .background(AppTheme.surface)

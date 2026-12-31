@@ -97,15 +97,17 @@ struct MainTabView: View {
         .sheet(item: $router.profilePath) { sheet in
             switch sheet {
             case .setting:
-                ProfileSettingsSheetView(
-                    viewModel: container.makeProfileSettingsViewModel { _ in
-                        router.dismissProfileSheet()
-                        onLogout()
-                    },
-                    onDismiss: {
-                        router.dismissProfileSheet()
-                    }
-                )
+                NavigationStack {
+                    ProfileSettingsView(
+                        viewModel: container.makeProfileViewModel(
+                            user: currentUser,
+                            router: router,
+                            onLogout: onLogout,
+                            onProfileUpdated: onProfileUpdated
+                        ),
+                        profilePath: .constant([])
+                    )
+                }
             }
         }
     }
