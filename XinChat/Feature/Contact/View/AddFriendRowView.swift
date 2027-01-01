@@ -1,9 +1,7 @@
-import Inject
 import SwiftUI
 
 /// 添加好友候选用户单元格。
 struct AddFriendRowView: View {
-    @ObserveInjection private var inject
     let item: AddFriendCandidateItem
     let onAddTapped: () -> Void
 
@@ -30,6 +28,5 @@ struct AddFriendRowView: View {
                 .padding(.leading, 74)
         }
         .background(AppTheme.surface)
-        .enableInjection()
     }
 }

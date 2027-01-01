@@ -1,9 +1,7 @@
-import Inject
 import SwiftUI
 
 /// 好友申请列表单元格。
 struct FriendRequestRowView: View {
-    @ObserveInjection private var inject
     let item: FriendRequestItem
     let onAccept: () -> Void
     let onReject: () -> Void
@@ -39,6 +37,5 @@ struct FriendRequestRowView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .background(AppTheme.surface)
-        .enableInjection()
     }
 }

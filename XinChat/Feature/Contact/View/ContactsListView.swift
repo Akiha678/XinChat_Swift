@@ -1,9 +1,7 @@
-import Inject
 import SwiftUI
 
 /// 联系人页面，支持远端加载、下拉刷新、失败重试以及发起聊天。
 struct ContactsListView: View {
-    @ObserveInjection private var inject
     @State private var viewModel: ContactsListViewModel
 
     init(viewModel: @autoclosure @escaping () -> ContactsListViewModel) {
@@ -83,6 +81,5 @@ struct ContactsListView: View {
             viewModel.onAppear()
         }
         .appAlert("提示", message: $viewModel.chatErrorMessage)
-        .enableInjection()
     }
 }

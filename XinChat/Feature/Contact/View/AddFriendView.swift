@@ -1,9 +1,7 @@
-import Inject
 import SwiftUI
 
 /// 添加好友页面，提供候选用户搜索、好友申请和请求状态反馈。
 struct AddFriendView: View {
-    @ObserveInjection private var inject
     @State private var viewModel: AddFriendViewModel
 
     init(viewModel: @autoclosure @escaping () -> AddFriendViewModel) {
@@ -60,6 +58,5 @@ struct AddFriendView: View {
         }
         .appAlert("发送失败", message: $viewModel.errorMessage)
         .toast(message: $viewModel.noticeMessage)
-        .enableInjection()
     }
 }

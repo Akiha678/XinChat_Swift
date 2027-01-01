@@ -1,9 +1,7 @@
-import Inject
 import SwiftUI
 
 /// 登录主页面，支持验证码登录与密码登录切换，未注册邮箱自动注册
 struct LoginView: View {
-    @ObserveInjection private var inject
     @State private var viewModel: LoginViewModel
     @FocusState private var isEmailFocused: Bool
 
@@ -24,7 +22,7 @@ struct LoginView: View {
                 .padding(.horizontal, 28)
 
             UnderlineTextField(
-                placeholder: "输入邮箱",
+                placeholder: "输邮箱",
                 text: $viewModel.email,
                 inputKind: .email,
                 submitLabel: .next,
@@ -87,6 +85,5 @@ struct LoginView: View {
         }
         .toast(message: $viewModel.toastMessage)
         .appAlert("提示", message: $viewModel.alertMessage)
-        .enableInjection()
     }
 }

@@ -1,9 +1,7 @@
-import Inject
 import SwiftUI
 
 /// 消息首页，展示所有会话并负责进入聊天详情。
 struct ConversationListView: View {
-    @ObserveInjection private var inject
     @State private var viewModel: ConversationListViewModel
 
     init(viewModel: @autoclosure @escaping () -> ConversationListViewModel) {
@@ -66,6 +64,5 @@ struct ConversationListView: View {
             retryTitle: "重试",
             onRetry: { viewModel.didTapRetry() }
         )
-        .enableInjection()
     }
 }

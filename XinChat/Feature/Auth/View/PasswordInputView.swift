@@ -1,9 +1,7 @@
-import Inject
 import SwiftUI
 
 /// 输入密码页面
 struct PasswordInputView: View {
-    @ObserveInjection private var inject
     @State private var viewModel: PasswordInputViewModel
     @State private var errorFeedbackTrigger = 0
     @FocusState private var isPasswordFocused: Bool
@@ -116,6 +114,5 @@ struct PasswordInputView: View {
                 }
             }
         )
-        .enableInjection()
     }
 }

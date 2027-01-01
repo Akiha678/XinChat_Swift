@@ -1,9 +1,7 @@
-import Inject
 import SwiftUI
 
 /// 好友申请收件箱，只有当前登录用户可以处理发给自己的申请。
 struct FriendRequestsView: View {
-    @ObserveInjection private var inject
     @State private var viewModel: FriendRequestsViewModel
 
     init(viewModel: @autoclosure @escaping () -> FriendRequestsViewModel) {
@@ -57,6 +55,5 @@ struct FriendRequestsView: View {
                 set: { if $0 == nil { viewModel.clearError() } }
             )
         )
-        .enableInjection()
     }
 }

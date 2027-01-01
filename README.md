@@ -51,7 +51,6 @@ XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量�
 | 安全存储 | Keychain Services | 登录访问令牌安全存储 |
 | 架构 | 简单 MVVM | Model / Service / ViewModel / View 四层轻量划分，Model 直接解码服务端 JSON |
 | 测试 | Swift Testing (`XinChatTests`) | 单元测试覆盖 Network / Services / Models / Utils / ViewModels / Dialog |
-| 热重载 | Inject 1.6.0 | Debug 模拟器下修改 SwiftUI 视图即时刷新（Release 为空实现） |
 | 依赖管理 | Swift Package Manager | 第三方依赖集成 |
 
 ## 架构设计
@@ -116,10 +115,8 @@ XinChatTests/                                # 单元测试套件（Core/Ui · M
 ## 运行与测试
 
 1. 使用 Xcode 打开 `XinChat.xcodeproj`。
-2. 等待 Swift Package Manager 自动解析 Alamofire 与 Inject。
+2. 等待 Swift Package Manager 自动解析 Alamofire。
 3. 选择模拟器或真机运行 `XinChat` Scheme。
-
-> Debug 模拟器构建已接入 Inject 热重载：安装并启动 [InjectionIII](https://github.com/johnno1962/InjectionIII) 后，修改页面视图代码即可即时刷新；Release 构建中相关调用为空实现，无需手动移除。
 
 命令行构建与测试示例：
 

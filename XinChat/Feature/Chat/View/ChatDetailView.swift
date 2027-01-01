@@ -1,9 +1,7 @@
-import Inject
 import SwiftUI
 
 /// 单聊详情页面，展示持久化消息，并通过 WebSocket 实时接收新消息。
 struct ChatDetailView: View {
-    @ObserveInjection private var inject
     @State private var viewModel: ChatDetailViewModel
     @State private var hasPerformedInitialScroll = false
     @FocusState private var isInputFocused: Bool
@@ -80,7 +78,6 @@ struct ChatDetailView: View {
             viewModel.onDisappear()
         }
         .appAlert("操作失败", message: $viewModel.errorMessage)
-        .enableInjection()
     }
 
     private func inputBar(draftText: Binding<String>) -> some View {

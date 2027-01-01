@@ -1,9 +1,7 @@
-import Inject
 import SwiftUI
 
 /// 应用根协调视图，根据会话状态在认证流程与主 Tab 之间切换。
 struct AppRootView: View {
-    @ObserveInjection private var inject
     @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel: AppRootViewModel
 
@@ -57,6 +55,5 @@ struct AppRootView: View {
             }
         }
         .toast(message: $viewModel.sessionExpiredToast)
-        .enableInjection()
     }
 }

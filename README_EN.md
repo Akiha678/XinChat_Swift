@@ -49,7 +49,6 @@ XinChat is an open-source iOS messaging app built with a lightweight, approachab
 | Secure storage | Keychain Services | Access token storage |
 | Architecture | Simple MVVM | Lightweight Model / Service / ViewModel / View split; models decode server JSON directly |
 | Testing | Swift Testing (`XinChatTests`) | Unit tests for Network, Services, Models, Utils, ViewModels, and Dialog |
-| Hot reload | Inject 1.6.0 | Live-refresh SwiftUI views on Debug simulator builds (no-op in Release) |
 | Dependencies | Swift Package Manager | Third-party package management |
 
 ## Architecture
@@ -129,8 +128,6 @@ xcodebuild \
   -destination 'platform=iOS Simulator,name=iPhone 17e' \
   test
 ```
-
-> Debug simulator builds are wired for Inject hot reloading: install and launch [InjectionIII](https://github.com/johnno1962/InjectionIII) and view edits refresh instantly; in Release builds the calls are no-ops and need no cleanup.
 
 ## License
 

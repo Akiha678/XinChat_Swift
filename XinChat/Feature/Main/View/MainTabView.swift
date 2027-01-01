@@ -1,9 +1,7 @@
-import Inject
 import SwiftUI
 
 /// 应用主导航容器
 struct MainTabView: View {
-    @ObserveInjection private var inject
     @State private var viewModel: MainTabViewModel
     @State private var router = MainTabRoute()
 
@@ -112,6 +110,5 @@ struct MainTabView: View {
             .tag(MainTabModel.profile)
         }
         .tint(AppTheme.tint)
-        .enableInjection()
     }
 }

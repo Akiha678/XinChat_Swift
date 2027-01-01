@@ -1,9 +1,7 @@
-import Inject
 import SwiftUI
 
 /// 个人中心基础页面，展示用户资料和常用功能入口。
 struct ProfileView: View {
-    @ObserveInjection private var inject
     @State private var viewModel: ProfileViewModel
 
     init(viewModel: @autoclosure @escaping () -> ProfileViewModel) {
@@ -45,7 +43,6 @@ struct ProfileView: View {
             viewModel.onAppear()
         }
         .toast(message: $viewModel.toastMessage)
-        .enableInjection()
     }
 
     private var profileCard: some View {

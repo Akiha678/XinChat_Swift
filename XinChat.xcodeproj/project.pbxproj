@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		A10000000000000000000002 /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000012 /* Alamofire */; };
-		F4068F3D30E61DE4001FE4F4 /* Inject in Frameworks */ = {isa = PBXBuildFile; productRef = F4068F3D30E61DE4001FE4F5 /* Inject */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -52,7 +51,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000002 /* Alamofire in Frameworks */,
-				F4068F3D30E61DE4001FE4F4 /* Inject in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -110,7 +108,6 @@
 				E28B89933020806D0081DDE6 /* Sources */,
 				E28B89943020806D0081DDE6 /* Frameworks */,
 				E28B89953020806D0081DDE6 /* Resources */,
-				F4068F3D30E61DE4001FE4F6 /* Inject Bundle */,
 			);
 			buildRules = (
 			);
@@ -122,7 +119,6 @@
 			name = XinChat;
 			packageProductDependencies = (
 				A10000000000000000000012 /* Alamofire */,
-				F4068F3D30E61DE4001FE4F5 /* Inject */,
 			);
 			productName = XinChat;
 			productReference = E28B89973020806D0081DDE6 /* XinChat.app */;
@@ -158,7 +154,6 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A10000000000000000000022 /* XCRemoteSwiftPackageReference "Alamofire" */,
-				F4068F3D30E61DE4001FE4F3 /* XCRemoteSwiftPackageReference "Inject" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = E28B89983020806D0081DDE6 /* Products */;
@@ -187,28 +182,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
-
-/* Begin PBXShellScriptBuildPhase section */
-		F4068F3D30E61DE4001FE4F6 /* Inject Bundle */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Inject Bundle";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "# 真机热重载：Debug 构建且本机已安装 InjectionIII 时，将注入 bundle 复制进 App\nRESOURCES=/Applications/InjectionIII.app/Contents/Resources\nif [ \"$CONFIGURATION\" = \"Debug\" ] && [ -f \"$RESOURCES/copy_bundle.sh\" ]; then\n    \"$RESOURCES/copy_bundle.sh\"\nfi\n";
-		};
-/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		B10000000000000000000007 /* Sources */ = {
@@ -409,9 +382,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = J2U78SRH2G;
-				EMIT_FRONTEND_COMMAND_LINES = YES;
 				ENABLE_PREVIEWS = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/Info-Debug.plist";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -424,10 +395,6 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				"OTHER_LDFLAGS[sdk=iphonesimulator*]" = (
-					"-Xlinker",
-					"-interposable",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.seanchen.swift.xinchat;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -514,14 +481,6 @@
 				minimumVersion = 5.10.2;
 			};
 		};
-		F4068F3D30E61DE4001FE4F3 /* XCRemoteSwiftPackageReference "Inject" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/krzysztofzablocki/Inject.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 1.6.0;
-			};
-		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -529,11 +488,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000022 /* XCRemoteSwiftPackageReference "Alamofire" */;
 			productName = Alamofire;
-		};
-		F4068F3D30E61DE4001FE4F5 /* Inject */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = F4068F3D30E61DE4001FE4F3 /* XCRemoteSwiftPackageReference "Inject" */;
-			productName = Inject;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

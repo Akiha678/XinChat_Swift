@@ -1,9 +1,7 @@
-import Inject
 import SwiftUI
 
 /// 设置页面：展示个人资料、账号安全、服务器环境（Debug）与退出登录等选项。
 struct ProfileSettingsView: View {
-    @ObserveInjection private var inject
     @State private var viewModel: ProfileSettingsViewModel
 
     init(viewModel: @autoclosure @escaping () -> ProfileSettingsViewModel) {
@@ -46,7 +44,6 @@ struct ProfileSettingsView: View {
                 }
             }
         }
-        .enableInjection()
     }
 
     // MARK: - 个人资料
