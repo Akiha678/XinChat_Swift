@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// 设置页面：展示个人资料、账号安全、服务器环境（Debug）与退出登录等选项。
+/// 设置页面：按「账号」「其他」分组展示功能入口，底部提供切换账号与退出登录操作。
 struct ProfileSettingsView: View {
     @State private var viewModel: ProfileSettingsViewModel
+    @State private var selectedPolicy: PolicyType?
 
     init(viewModel: @autoclosure @escaping () -> ProfileSettingsViewModel) {
         _viewModel = State(initialValue: viewModel())
@@ -10,14 +11,11 @@ struct ProfileSettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(spacing: 20) {
                 personInformation
-                accountSecuritySection
-                #if DEBUG
-                environmentSection
-                #endif
-                aboutSection
-                logoutButton
+                accountSection
+                otherSection
+                accountActionsSection
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 20)
@@ -26,6 +24,9 @@ struct ProfileSettingsView: View {
         .navigationTitle("设置")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
+        .navigationDestination(item: $selectedPolicy) { policy in
+            AppPolicy(policyType: policy)
+        }
         .toast(message: $viewModel.toastMessage)
         .overlay {
             AppDialog(
@@ -60,114 +61,90 @@ struct ProfileSettingsView: View {
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-    // MARK: - 账号与安全
-    private var accountSecuritySection: some View {
-        VStack(spacing: 0) {
+    // MARK: - 账号分组
+    private var accountSection: some View {
+        SettingsGroup(title: "账号") {
             AppNavigationRow(
                 systemImage: "lock.shield.fill",
                 iconColor: AppTheme.tint,
                 title: "账号与安全"
             ) {
             }
-
-            rowDivider
-
-            AppNavigationRow(
-                systemImage: "arrow.left.arrow.right.circle.fill",
-                iconColor: AppTheme.secondaryText,
-                title: "切换账号"
-            ) {
-                viewModel.switchAccount()
-            }
-        }
-        .background(AppTheme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-
-    // MARK: - 服务器环境（仅 Debug 可切换）
-    #if DEBUG
-    private var environmentSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            VStack(spacing: 0) {
-                ForEach(Array(ServerEnvironment.allCases.enumerated()), id: \.element) { index, environment in
-                    environmentRow(environment)
-
-                    if index < ServerEnvironment.allCases.count - 1 {
-                        rowDivider
-                    }
-                }
-            }
-            .background(AppTheme.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-
-            Text("当前 API 地址：\(viewModel.apiBaseURL)")
-                .font(.system(size: 12))
-                .foregroundStyle(AppTheme.secondaryText)
-                .padding(.horizontal, 4)
-
-            Text("切换环境后将自动退出当前账号并断开实时连接，请重新登录目标环境。")
-                .font(.system(size: 12))
-                .foregroundStyle(AppTheme.secondaryText)
-                .padding(.horizontal, 4)
         }
     }
 
-    private func environmentRow(_ environment: ServerEnvironment) -> some View {
-        AppRowButton {
-            viewModel.didSelectEnvironment(environment)
-        } label: {
-            HStack(spacing: 13) {
-                Image(systemName: "server.rack")
-                    .font(.system(size: 18))
-                    .foregroundStyle(AppTheme.tint)
-                    .frame(width: 24, height: 24)
-
-                Text(environment.displayName)
-                    .font(.system(size: 16))
-                    .foregroundStyle(AppTheme.primaryText)
-
-                Spacer()
-
-                if environment == viewModel.selectedEnvironment {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(AppTheme.tint)
-                }
-            }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 54)
-        }
-    }
-    #endif
-
-    // MARK: - 关于
-    private var aboutSection: some View {
-        VStack(spacing: 0) {
+    // MARK: - 其他分组
+    private var otherSection: some View {
+        SettingsGroup(title: "其他") {
             AppNavigationRow(
                 systemImage: "info.circle.fill",
                 iconColor: AppTheme.secondaryText,
                 title: "关于 XinChat"
             ) {
             }
+
+            rowDivider
+
+            AppNavigationRow(
+                systemImage: "doc.text.fill",
+                iconColor: AppTheme.secondaryText,
+                title: "用户协议"
+            ) {
+                selectedPolicy = .userAgreement
+            }
+
+            rowDivider
+
+            AppNavigationRow(
+                systemImage: "hand.raised.fill",
+                iconColor: AppTheme.secondaryText,
+                title: "隐私政策"
+            ) {
+                selectedPolicy = .privacyPolicy
+            }
         }
-        .background(AppTheme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-    // MARK: - 退出登录
-    private var logoutButton: some View {
-        AppButton(
-            "退出登录",
-            variant: .destructive,
-            size: .medium
-        ) {
-            viewModel.logOut()
+    // MARK: - 账号操作（切换账号 / 退出登录）
+    private var accountActionsSection: some View {
+        VStack(spacing: 10) {
+            AppButton("切换账号", variant: .secondary, size: .large) {
+                viewModel.switchAccount()
+            }
+
+            AppButton("退出登录", variant: .destructive, size: .large) {
+                viewModel.logOut()
+            }
         }
-        .padding(.top, 8)
+        .padding(.top, 4)
     }
 
     private var rowDivider: some View {
         Divider()
             .padding(.leading, 53)
+    }
+}
+
+/// 设置页分组容器：分组标题 + 圆角卡片列表。
+private struct SettingsGroup<Content: View>: View {
+    let title: String
+    private let content: () -> Content
+
+    init(title: String, @ViewBuilder content: @escaping () -> Content) {
+        self.title = title
+        self.content = content
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.system(size: 13))
+                .foregroundStyle(AppTheme.secondaryText)
+                .padding(.horizontal, 4)
+
+            content()
+                .background(AppTheme.surface)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
     }
 }

@@ -22,7 +22,7 @@ struct LoginView: View {
                 .padding(.horizontal, 28)
 
             UnderlineTextField(
-                placeholder: "输邮箱",
+                placeholder: "输入邮箱",
                 text: $viewModel.email,
                 inputKind: .email,
                 submitLabel: .next,
