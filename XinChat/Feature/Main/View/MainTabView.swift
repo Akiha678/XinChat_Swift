@@ -87,7 +87,6 @@ struct MainTabView: View {
                     viewModel: container.makeProfileViewModel(
                         user: currentUser,
                         router: router,
-                        onLogout: onLogout,
                         onProfileUpdated: onProfileUpdated
                     )
                 )
@@ -95,13 +94,10 @@ struct MainTabView: View {
                     switch route {
                     case .setting:
                         ProfileSettingsView(
-                            viewModel: container.makeProfileViewModel(
-                                user: currentUser,
-                                router: router,
-                                onLogout: onLogout,
-                                onProfileUpdated: onProfileUpdated
-                            ),
-                            profilePath: $router.profilePath
+                            viewModel: container.makeProfileSettingsViewModel(
+                                onEnvironmentChanged: { _ in },
+                                onLogout: onLogout
+                            )
                         )
                     }
                 }

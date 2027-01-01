@@ -1,4 +1,4 @@
-/// 导航栏Model
+/// 主界面 Tab 模型
 enum MainTabModel: Hashable, CaseIterable {
     case message
     case contact

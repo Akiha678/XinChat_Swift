@@ -8,7 +8,7 @@ import SwiftUI
 /// 对话框尺寸、配色与动效参数。
 enum AppDialogMetrics {
     static let maxWidth: CGFloat = 420      // 最大宽度
-    static let cornerRadius: CGFloat = 32   // 
+    static let cornerRadius: CGFloat = 32   // 圆角半径
     static let outsideMargin: CGFloat = 12
     static let insidePadding: CGFloat = 24
     static let textSpacing: CGFloat = 12

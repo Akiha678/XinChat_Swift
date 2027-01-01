@@ -10,7 +10,7 @@
 
 ## 项目简介
 
-XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量、直观的 **简单 MVVM + SwiftUI** 架构：`Core/Network`（网络客户端与通用响应包装）、`Core/Services/<Domain>`（按业务域划分的接口定义、服务与实时通信）、`Core/Session` / `Core/Storage`（登录态管理与 Keychain 安全存储）、`Feature/<Module>` 下的 `Model`（数据模型）/ `ViewModel`（页面状态与业务逻辑）/ `View`（SwiftUI 界面）、`Core/Ui`（`DesignSystem` 组件）各司其职，通过 `AppContainer` 统一创建服务并注入 ViewModel，零 `UIKit` 依赖。
+XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量、直观的 **简单 MVVM + SwiftUI** 架构：`Core/Network`（网络客户端与通用响应包装）、`Core/Services/<Domain>`（按业务域划分的接口定义、服务与实时通信）、`Core/Session` / `Core/Storage`（登录态管理与 Keychain 安全存储）、`Feature/<Module>` 下的 `Model`（数据模型）/ `Navigation`（路由与导航）/ `ViewModel`（页面状态与业务逻辑）/ `View`（SwiftUI 界面）、`Core/Ui`（`DesignSystem` 组件）各司其职，通过 `AppContainer` 统一创建服务并注入 ViewModel，零 `UIKit` 依赖。
 
 > 不拆分 DTO、Domain、Data 等额外层次：Model 直接遵循 `Decodable`，由 Service 解码服务端 JSON，保持简单 MVVM + SwiftUI，适合中小型项目快速上手与迭代。
 
@@ -37,7 +37,7 @@ XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量�
 - 联系人并行加载、下拉刷新、失败重试与好友状态实时同步
 - 按用户名防抖搜索用户、发送好友申请并防止重复提交
 - 好友申请收件箱、待处理数量提示以及同意/拒绝操作
-- 纯 SwiftUI 深浅色模式适配，Debug 模式支持设置页动态切换服务环境
+- 纯 SwiftUI 深浅色模式适配，多环境配置（Dev / Stag / Prod，读取 `Config/Info-*.plist`，Release 锁定生产环境）
 
 ## 技术栈
 
@@ -50,7 +50,7 @@ XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量�
 | 实时通信 | URLSessionWebSocketTask | 消息推送、心跳与指数退避重连 |
 | 安全存储 | Keychain Services | 登录访问令牌安全存储 |
 | 架构 | 简单 MVVM | Model / Service / ViewModel / View 四层轻量划分，Model 直接解码服务端 JSON |
-| 测试 | Swift Testing (`XinChatTests`) | 单元测试覆盖 Services / Utils / ViewModels |
+| 测试 | Swift Testing (`XinChatTests`) | 单元测试覆盖 Network / Services / Models / Utils / ViewModels / Dialog |
 | 依赖管理 | Swift Package Manager | 第三方依赖集成 |
 
 ## 架构设计
@@ -59,7 +59,7 @@ XinChat 是一个持续开发中的开源 iOS 通讯应用。项目采用轻量�
    View (SwiftUI)
         │  用户意图 / @Observable 状态绑定
         ▼
-    ViewModel ──────▶ Router (AuthRouter / MainTabRouter)
+    ViewModel ──────▶ Router (AuthRouter / MainTabRoute)
         │
         ▼
   Core/Services/<Domain>（AuthService / ChatService / ContactService / ProfileService）
@@ -97,19 +97,19 @@ XinChat/
 │   │   ├── Auth/                            # AuthAPI / AuthService
 │   │   ├── Chat/                            # ChatAPI / ChatService / ChatRealtimeClient
 │   │   ├── Contact/                         # ContactAPI / ContactService
-│   │   └── Profile/                         # UserAPI / ProfileService
+│   │   └── Profile/                         # ProfileAPI（UserAPI）/ ProfileService
 │   ├── Ui/                                  # 设计系统组件（Theme / Button / Dialog / Toast ...）
 │   └── Util/                                # EmailValidator, TimeParser, CountdownTimer,
 │                                            # LoadState, BadgeFormatter, 错误文案等
-├── Feature/                                 # 按业务功能划分的页面模块（Model / View / ViewModel）
-│   ├── Auth/                                # 登录、验证码、找回密码（含 Components）
+├── Feature/                                 # 按业务功能划分的页面模块（Model / Navigation / View / ViewModel）
+│   ├── Auth/                                # 登录、验证码、找回密码
 │   ├── Chat/                                # 会话列表、聊天详情
 │   ├── Contact/                             # 联系人、添加好友、好友申请
-│   ├── Main/                                # MainTabView、路由协调、AppRootViewModel
+│   ├── Main/                                # MainTabView、MainTabRoute、AppRootViewModel
 │   └── Profile/                             # 个人中心、设置
 └── Resources/                               # Assets.xcassets
 Config/                                      # Info-Debug.plist / Info-Release.plist（按构建配置区分）
-XinChatTests/                                # 单元测试套件 (Services / Utils / ViewModels / Mocks)
+XinChatTests/                                # 单元测试套件（Core/Ui · Models · Network · Services · Utils · ViewModels · Mocks）
 ```
 
 ## 运行与测试
@@ -133,7 +133,7 @@ xcodebuild \
 xcodebuild \
   -project XinChat.xcodeproj \
   -scheme XinChat \
-  -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' \
+  -destination 'platform=iOS Simulator,name=iPhone 17e' \
   test
 ```
 

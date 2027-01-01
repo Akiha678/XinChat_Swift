@@ -1,33 +1,19 @@
 import SwiftUI
 
-/// 设置页面:展示账号安全、关于与退出登录等选项。
+/// 设置页面：展示个人资料、账号安全、关于与退出登录等选项。
 struct ProfileSettingsView: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var viewModel: ProfileViewModel
-    
-    @Binding var profilePath: [ProfileRoute]
-    
-    init(
-        viewModel: @autoclosure @escaping () -> ProfileViewModel,
-        profilePath: Binding<[ProfileRoute]>
-    ) {
+    @State private var viewModel: ProfileSettingsViewModel
+
+    init(viewModel: @autoclosure @escaping () -> ProfileSettingsViewModel) {
         _viewModel = State(initialValue: viewModel())
-        self._profilePath = profilePath
     }
-    
+
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                /// 个人资料
                 personInformation
-                
-                /// 账号与安全
                 accountSecuritySection
-                
-                /// 关于
                 aboutSection
-                
-                /// 退出登录
                 logoutButton
             }
             .padding(.horizontal, 16)
@@ -37,6 +23,7 @@ struct ProfileSettingsView: View {
         .navigationTitle("设置")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
+        .toast(message: $viewModel.toastMessage)
         .overlay {
             AppDialog(
                 isPresented: $viewModel.isLogoutConfirmationPresented,
@@ -56,7 +43,6 @@ struct ProfileSettingsView: View {
         }
     }
 
-
     // MARK: - 个人资料
     private var personInformation: some View {
         VStack(spacing: 0) {
@@ -65,7 +51,6 @@ struct ProfileSettingsView: View {
                 iconColor: AppTheme.secondaryText,
                 title: "个人资料"
             ) {
-                
             }
         }
         .background(AppTheme.surface)
@@ -73,7 +58,6 @@ struct ProfileSettingsView: View {
     }
 
     // MARK: - 账号与安全
-    
     private var accountSecuritySection: some View {
         VStack(spacing: 0) {
             AppNavigationRow(
@@ -86,9 +70,8 @@ struct ProfileSettingsView: View {
         .background(AppTheme.surface)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
-    
+
     // MARK: - 关于
-        
     private var aboutSection: some View {
         VStack(spacing: 0) {
             AppNavigationRow(
@@ -102,17 +85,14 @@ struct ProfileSettingsView: View {
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-
-    
     // MARK: - 退出登录
-    
     private var logoutButton: some View {
         AppButton(
             "退出登录",
             variant: .destructive,
             size: .medium
         ) {
-            viewModel.didTapLogout()
+            viewModel.logOut()
         }
         .padding(.top, 8)
     }

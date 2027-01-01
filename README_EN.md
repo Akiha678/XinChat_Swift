@@ -10,7 +10,7 @@
 
 ## Overview
 
-XinChat is an open-source iOS messaging app built with a lightweight, approachable **simple MVVM + SwiftUI** architecture: `Core/Network` (network client and shared response envelopes), `Core/Services/<Domain>` (per-domain API definitions, services, and realtime), `Core/Session` / `Core/Storage` (session state and Keychain storage), `Model` / `ViewModel` / `View` inside each `Feature/<Module>`, and `Core/Ui` (design system components). `AppContainer` creates the services and injects them into ViewModels, with zero `UIKit` dependencies.
+XinChat is an open-source iOS messaging app built with a lightweight, approachable **simple MVVM + SwiftUI** architecture: `Core/Network` (network client and shared response envelopes), `Core/Services/<Domain>` (per-domain API definitions, services, and realtime), `Core/Session` / `Core/Storage` (session state and Keychain storage), `Model` / `Navigation` / `ViewModel` / `View` inside each `Feature/<Module>`, and `Core/Ui` (design system components). `AppContainer` creates the services and injects them into ViewModels, with zero `UIKit` dependencies.
 
 > There is no extra DTO / Domain / Data layer: models conform to `Decodable` and services decode server JSON directly, keeping a simple MVVM + SwiftUI codebase that is easy to learn and iterate on for small-to-medium projects.
 
@@ -35,7 +35,7 @@ XinChat is an open-source iOS messaging app built with a lightweight, approachab
 - Parallel contacts & friend requests loading, pull-to-refresh, and retry handling
 - Debounced user search and friend request submission with duplicate protection
 - Friend request inbox with pending counter and accept/reject actions
-- Pure SwiftUI light/dark mode support, plus Debug server environment switcher in Settings
+- Pure SwiftUI light/dark mode support, plus multi-environment config (Dev / Stag / Prod via `Config/Info-*.plist`, production locked for Release builds)
 
 ## Technology
 
@@ -48,7 +48,7 @@ XinChat is an open-source iOS messaging app built with a lightweight, approachab
 | Realtime | URLSessionWebSocketTask | Push events, heartbeat, and exponential backoff reconnect |
 | Secure storage | Keychain Services | Access token storage |
 | Architecture | Simple MVVM | Lightweight Model / Service / ViewModel / View split; models decode server JSON directly |
-| Testing | Swift Testing (`XinChatTests`) | Unit tests for Services, Utils, and ViewModels |
+| Testing | Swift Testing (`XinChatTests`) | Unit tests for Network, Services, Models, Utils, ViewModels, and Dialog |
 | Dependencies | Swift Package Manager | Third-party package management |
 
 ## Architecture
@@ -57,7 +57,7 @@ XinChat is an open-source iOS messaging app built with a lightweight, approachab
    View (SwiftUI)
         │  Intents / @Observable State
         ▼
-    ViewModel ──────▶ Router (AuthRouter / MainTabRouter)
+    ViewModel ──────▶ Router (AuthRouter / MainTabRoute)
         │
         ▼
   Core/Services/<Domain> (AuthService / ChatService / ContactService / ProfileService)
@@ -95,19 +95,19 @@ XinChat/
 │   │   ├── Auth/                            # AuthAPI / AuthService
 │   │   ├── Chat/                            # ChatAPI / ChatService / ChatRealtimeClient
 │   │   ├── Contact/                         # ContactAPI / ContactService
-│   │   └── Profile/                         # UserAPI / ProfileService
+│   │   └── Profile/                         # ProfileAPI (UserAPI) / ProfileService
 │   ├── Ui/                                  # Design system components (Theme / Button / Dialog / Toast ...)
 │   └── Util/                                # EmailValidator, TimeParser, CountdownTimer,
 │                                            # LoadState, BadgeFormatter, error messaging, etc.
-├── Feature/                                 # Feature modules (Model / View / ViewModel)
-│   ├── Auth/                                # Login, verification code, password reset (+ Components)
+├── Feature/                                 # Feature modules (Model / Navigation / View / ViewModel)
+│   ├── Auth/                                # Login, verification code, password reset
 │   ├── Chat/                                # Conversation list, chat detail
 │   ├── Contact/                             # Contacts, add friend, friend requests
-│   ├── Main/                                # MainTabView, routing coordinator, AppRootViewModel
+│   ├── Main/                                # MainTabView, MainTabRoute, AppRootViewModel
 │   └── Profile/                             # Profile & settings
 └── Resources/                               # Assets.xcassets
 Config/                                      # Info-Debug.plist / Info-Release.plist (per build configuration)
-XinChatTests/                                # Unit test suite (Services / Utils / ViewModels / Mocks)
+XinChatTests/                                # Unit tests (Core/Ui · Models · Network · Services · Utils · ViewModels · Mocks)
 ```
 
 ## Getting Started
@@ -125,7 +125,7 @@ xcodebuild \
 xcodebuild \
   -project XinChat.xcodeproj \
   -scheme XinChat \
-  -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' \
+  -destination 'platform=iOS Simulator,name=iPhone 17e' \
   test
 ```
 

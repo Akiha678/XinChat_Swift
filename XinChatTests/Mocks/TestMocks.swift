@@ -298,10 +298,11 @@ enum TestFixtures {
         avatarColor: 1
     )
 
+    /// 远未来过期时间，避免测试随真实日期推移被判定为会话过期
     static let session = AuthenticatedSession(
         user: user,
         accessToken: "token-123",
-        expiresAt: "2026-12-31T23:59:59Z"
+        expiresAt: "2099-12-31T23:59:59Z"
     )
 
     static let contact = Contact(
