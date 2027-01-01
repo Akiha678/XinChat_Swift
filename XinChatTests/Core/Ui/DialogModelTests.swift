@@ -1,35 +1,28 @@
-import Foundation
 import Testing
 @testable import XinChat
 
 @MainActor
-@Suite("AppDialog")
-struct AppDialogTests {
-    @Test("dismissing without onDismiss callback does not crash")
-    func dismissWithoutOnDismissCallback() {
-        let dialog = AppDialog()
-        dialog.present(AppDialogModel(title: "提示", actions: []))
+@Suite("DialogActionModel")
+struct DialogActionModelTests {
+    @Test("initializes with default role and enabled state")
+    func defaultValues() {
+        let model = DialogActionModel("确定") {}
 
-        dialog.dismiss()
-
-        #expect(dialog.current == nil)
+        #expect(model.title == "确定")
+        #expect(model.role == .default)
+        #expect(model.isEnabled)
     }
 
-    @Test("dismissing invokes onDismiss callback once")
-    func dismissInvokesOnDismissCallback() {
-        let dialog = AppDialog()
-        var dismissCount = 0
-        dialog.present(
-            AppDialogModel(
-                title: "提示",
-                actions: [],
-                onDismiss: { dismissCount += 1 }
-            )
-        )
+    @Test("invokes the stored action")
+    func invokesAction() {
+        var invoked = false
+        let model = DialogActionModel("退出", role: .destructive) {
+            invoked = true
+        }
 
-        dialog.dismiss()
+        model.action()
 
-        #expect(dismissCount == 1)
-        #expect(dialog.current == nil)
+        #expect(model.role == .destructive)
+        #expect(invoked)
     }
 }

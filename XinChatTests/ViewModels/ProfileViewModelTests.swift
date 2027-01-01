@@ -4,15 +4,13 @@ import Testing
 
 @Suite("Profile ViewModel")
 struct ProfileViewModelTests {
-    @Test("handles menu items and logout confirmation flow")
+    @Test("handles menu items navigation and placeholder toast")
     func profileActions() {
         let router = SpyMainTabRouter()
-        var didLogout = false
         let viewModel = ProfileViewModel(
             user: TestFixtures.user,
             service: MockProfileService(),
-            router: router,
-            onLogout: { didLogout = true }
+            router: router
         )
 
         viewModel.didTapMenuItem(.favorites)
@@ -20,12 +18,6 @@ struct ProfileViewModelTests {
 
         viewModel.didTapMenuItem(.settings)
         #expect(router.presentedSettings)
-
-        viewModel.didTapLogout()
-        #expect(viewModel.isLogoutConfirmationPresented)
-
-        viewModel.didConfirmLogout()
-        #expect(didLogout)
     }
 
     @Test("refreshProfile updates summary and notifies session; failure keeps cached profile")
@@ -44,7 +36,6 @@ struct ProfileViewModelTests {
             user: TestFixtures.user,
             service: service,
             router: SpyMainTabRouter(),
-            onLogout: {},
             onProfileUpdated: { reported.append($0) }
         )
 
@@ -65,13 +56,15 @@ struct ProfileViewModelTests {
         #expect(service.fetchProfileCallCount == 2)
     }
 
-    @Test("ProfileSettingsViewModel switches environment and notifies only on actual change")
-    func profileSettingsSwitch() {
+    @Test("ProfileSettingsViewModel switches environment, confirms logout, and shows placeholder for switch account")
+    func profileSettingsActions() {
         var current = ServerEnvironment.dev
         var switched: [ServerEnvironment] = []
         var changes: [ServerEnvironment] = []
+        var didLogout = false
         let viewModel = ProfileSettingsViewModel(
             onEnvironmentChanged: { changes.append($0) },
+            onLogout: { didLogout = true },
             environmentProvider: { current },
             environmentSwitcher: {
                 current = $0
@@ -89,5 +82,14 @@ struct ProfileViewModelTests {
         #expect(switched == [.stag])
         #expect(changes == [.stag])
         #expect(viewModel.selectedEnvironment == .stag)
+
+        viewModel.switchAccount()
+        #expect(viewModel.toastMessage?.contains("切换账号") == true)
+
+        viewModel.logOut()
+        #expect(viewModel.isLogoutConfirmationPresented)
+
+        viewModel.didConfirmLogout()
+        #expect(didLogout)
     }
 }

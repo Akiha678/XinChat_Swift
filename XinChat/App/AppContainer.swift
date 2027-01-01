@@ -162,21 +162,23 @@ final class AppContainer {
     func makeProfileViewModel(
         user: AuthenticatedUser,
         router: MainTabRoute,
-        onLogout: @escaping () -> Void,
         onProfileUpdated: @escaping (AuthenticatedUser) -> Void
     ) -> ProfileViewModel {
         ProfileViewModel(
             user: user,
             service: profileService,
             router: router,
-            onLogout: onLogout,
             onProfileUpdated: onProfileUpdated
         )
     }
 
     func makeProfileSettingsViewModel(
-        onEnvironmentChanged: @escaping (ServerEnvironment) -> Void
+        onEnvironmentChanged: @escaping (ServerEnvironment) -> Void,
+        onLogout: @escaping () -> Void
     ) -> ProfileSettingsViewModel {
-        ProfileSettingsViewModel(onEnvironmentChanged: onEnvironmentChanged)
+        ProfileSettingsViewModel(
+            onEnvironmentChanged: onEnvironmentChanged,
+            onLogout: onLogout
+        )
     }
 }

@@ -35,11 +35,11 @@ jobs:
       #   run: |
       #     xcrun swift format lint --strict --recursive XinChat/
 
-      - name: Build
+      - name: Build for Testing
         run: |
           xcodebuild \
             -project XinChat.xcodeproj \
             -scheme XinChat \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            build-for-testing

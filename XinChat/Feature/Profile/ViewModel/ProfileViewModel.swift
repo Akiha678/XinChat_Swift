@@ -6,28 +6,24 @@ import Observation
 final class ProfileViewModel {
     private let service: ProfileService
     private let router: MainTabRoute
-    private let onLogout: () -> Void
     private let onProfileUpdated: (AuthenticatedUser) -> Void
     private var currentUser: AuthenticatedUser
     private var refreshTask: Task<Void, Never>?
 
     private(set) var userSummary: ProfileUserSummary
     let menuItems: [ProfileMenuItem] = ProfileMenuItem.allCases
-    var isLogoutConfirmationPresented: Bool = false
     var toastMessage: String?
 
     init(
         user: AuthenticatedUser,
         service: ProfileService,
         router: MainTabRoute,
-        onLogout: @escaping () -> Void,
         onProfileUpdated: @escaping (AuthenticatedUser) -> Void = { _ in }
     ) {
         self.currentUser = user
         self.userSummary = ProfileUserSummary(user: user)
         self.service = service
         self.router = router
-        self.onLogout = onLogout
         self.onProfileUpdated = onProfileUpdated
     }
 
@@ -65,13 +61,5 @@ final class ProfileViewModel {
         case .settings:
             router.presentSettings()
         }
-    }
-
-    func didTapLogout() {
-        isLogoutConfirmationPresented = true
-    }
-
-    func didConfirmLogout() {
-        onLogout()
     }
 }

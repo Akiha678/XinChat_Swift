@@ -271,7 +271,7 @@ final class SpyAuthRouter: AuthRouter {
     override func presentPolicy(_ type: PolicyType) { presentedPolicy = type }
 }
 
-final class SpyMainTabRouter: MainTabRouter {
+final class SpyMainTabRouter: MainTabRoute {
     private(set) var didSwitchToContacts = false
     private(set) var openedMessagesConversation: Conversation?
     private(set) var openedContactsConversation: Conversation?
