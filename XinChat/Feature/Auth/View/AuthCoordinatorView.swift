@@ -1,7 +1,9 @@
+import Inject
 import SwiftUI
 
 /// 认证模块根容器，管理认证流程内的 NavigationStack。
 struct AuthCoordinatorView: View {
+    @ObserveInjection private var inject
     private let container: AppContainer
     private let onAuthenticated: (AuthenticatedSession) -> Void
 
@@ -57,5 +59,6 @@ struct AuthCoordinatorView: View {
                     }
                 }
         }
+        .enableInjection()
     }
 }

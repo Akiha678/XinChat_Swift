@@ -1,7 +1,9 @@
+import Inject
 import SwiftUI
 
 /// 联系人列表单元格，展示头像、姓名及账号信息。
 struct ContactRowView: View {
+    @ObserveInjection private var inject
     let item: ContactItem
 
     var body: some View {
@@ -18,5 +20,6 @@ struct ContactRowView: View {
         }
         .frame(minHeight: 48)
         .contentShape(Rectangle())
+        .enableInjection()
     }
 }

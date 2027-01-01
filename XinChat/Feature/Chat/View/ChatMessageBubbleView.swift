@@ -1,7 +1,9 @@
+import Inject
 import SwiftUI
 
 /// 根据消息方向切换对齐方式与气泡颜色的聊天消息气泡视图，支持发送状态、失败重试、时间戳与文本选择。
 struct ChatMessageBubbleView: View {
+    @ObserveInjection private var inject
     let item: ChatDetailMessageItem
     var onRetry: (() -> Void)?
 
@@ -36,6 +38,7 @@ struct ChatMessageBubbleView: View {
         }
         .frame(maxWidth: .infinity, alignment: item.isOutgoing ? .trailing : .leading)
         .padding(.horizontal, 16)
+        .enableInjection()
     }
 
     @ViewBuilder

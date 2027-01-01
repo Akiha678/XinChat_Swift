@@ -1,7 +1,9 @@
+import Inject
 import SwiftUI
 
 /// 会话列表单元格，展示头像、名称、最近消息、时间和未读数。
 struct ConversationRowView: View {
+    @ObserveInjection private var inject
     let item: ConversationRowItem
 
     var body: some View {
@@ -45,5 +47,6 @@ struct ConversationRowView: View {
         }
         .background(AppTheme.surface)
         .contentShape(Rectangle())
+        .enableInjection()
     }
 }

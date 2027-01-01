@@ -1,7 +1,9 @@
+import Inject
 import SwiftUI
 
 /// 账号找回与密码重置页面
 struct ResetPasswordView: View {
+    @ObserveInjection private var inject
     @State private var viewModel: ResetPasswordViewModel
     @FocusState private var isEmailFocused: Bool
     @FocusState private var isCodeFocused: Bool
@@ -135,5 +137,6 @@ struct ResetPasswordView: View {
                 }
             )
         )
+        .enableInjection()
     }
 }

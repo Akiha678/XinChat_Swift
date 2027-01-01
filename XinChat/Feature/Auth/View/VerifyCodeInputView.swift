@@ -1,7 +1,9 @@
+import Inject
 import SwiftUI
 
 /// 输入邮箱验证码页面。
 struct VerifyCodeInputView: View {
+    @ObserveInjection private var inject
     @State private var viewModel: VerifyCodeInputViewModel
     @State private var errorFeedbackTrigger = 0
     @FocusState private var isCodeFocused: Bool
@@ -119,6 +121,7 @@ struct VerifyCodeInputView: View {
                 }
             }
         )
+        .enableInjection()
     }
 
     private func codeBox(at index: Int) -> some View {

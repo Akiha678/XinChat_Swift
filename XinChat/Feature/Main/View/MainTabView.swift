@@ -1,7 +1,9 @@
+import Inject
 import SwiftUI
 
 /// 应用主导航容器
 struct MainTabView: View {
+    @ObserveInjection private var inject
     @State private var viewModel: MainTabViewModel
     @State private var router = MainTabRoute()
 
@@ -95,7 +97,7 @@ struct MainTabView: View {
                     case .setting:
                         ProfileSettingsView(
                             viewModel: container.makeProfileSettingsViewModel(
-                                onEnvironmentChanged: { _ in },
+                                onEnvironmentChanged: { _ in onLogout() },
                                 onLogout: onLogout
                             )
                         )
@@ -110,5 +112,6 @@ struct MainTabView: View {
             .tag(MainTabModel.profile)
         }
         .tint(AppTheme.tint)
+        .enableInjection()
     }
 }

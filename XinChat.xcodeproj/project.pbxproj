@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A10000000000000000000002 /* Alamofire in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000012 /* Alamofire */; };
+		F4068F3D30E61DE4001FE4F4 /* Inject in Frameworks */ = {isa = PBXBuildFile; productRef = F4068F3D30E61DE4001FE4F5 /* Inject */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -51,6 +52,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000002 /* Alamofire in Frameworks */,
+				F4068F3D30E61DE4001FE4F4 /* Inject in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -119,6 +121,7 @@
 			name = XinChat;
 			packageProductDependencies = (
 				A10000000000000000000012 /* Alamofire */,
+				F4068F3D30E61DE4001FE4F5 /* Inject */,
 			);
 			productName = XinChat;
 			productReference = E28B89973020806D0081DDE6 /* XinChat.app */;
@@ -383,6 +386,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = YQ6M77A759;
+				EMIT_FRONTEND_COMMAND_LINES = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/Info-Debug.plist";
@@ -396,7 +400,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				"OTHER_LDFLAGS[arch=*]" = (
+				"OTHER_LDFLAGS[sdk=iphonesimulator*]" = (
 					"-Xlinker",
 					"-interposable",
 				);
@@ -501,6 +505,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000022 /* XCRemoteSwiftPackageReference "Alamofire" */;
 			productName = Alamofire;
+		};
+		F4068F3D30E61DE4001FE4F5 /* Inject */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F4068F3D30E61DE4001FE4F3 /* XCRemoteSwiftPackageReference "Inject" */;
+			productName = Inject;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
